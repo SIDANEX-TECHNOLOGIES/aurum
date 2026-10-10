@@ -18,6 +18,7 @@ import PaymentsView from '../views/PaymentsView.vue'
 import RatesView from '../views/RatesView.vue'
 import DigiGoldAdminView from '../views/DigiGoldAdminView.vue'
 import AgentHandoversView from '../views/AgentHandoversView.vue'
+import NotificationsView from '../views/NotificationsView.vue'
 import { useAuthStore } from '../stores/auth'
 
 const routes = [
@@ -103,6 +104,12 @@ const routes = [
         name: 'agent-handovers',
         component: AgentHandoversView,
         meta: { title: 'Field Collections & Settlements', breadcrumbs: ['Home', 'Field Collections'] }
+      },
+      {
+        path: 'notifications',
+        name: 'notifications',
+        component: NotificationsView,
+        meta: { title: 'Omnichannel Notifications', breadcrumbs: ['Home', 'Broadcasts & Campaigns'] }
       },
       {
         path: 'staff',

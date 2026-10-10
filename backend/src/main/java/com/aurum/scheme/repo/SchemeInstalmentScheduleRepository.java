@@ -20,4 +20,7 @@ public interface SchemeInstalmentScheduleRepository extends JpaRepository<Scheme
 
     @Query("SELECT s FROM SchemeInstalmentSchedule s WHERE s.tenantId = :tenantId AND s.status = 'PENDING' AND s.gracePeriodEndDate < :today")
     List<SchemeInstalmentSchedule> findOverdueSchedules(@Param("tenantId") UUID tenantId, @Param("today") LocalDate today);
+
+    @Query("SELECT s FROM SchemeInstalmentSchedule s WHERE s.tenantId = :tenantId AND s.status = 'PENDING' AND s.dueDate BETWEEN :startDate AND :endDate")
+    List<SchemeInstalmentSchedule> findPendingDueBetween(@Param("tenantId") UUID tenantId, @Param("startDate") LocalDate startDate, @Param("endDate") LocalDate endDate);
 }

@@ -48,6 +48,10 @@ public class CustomerService {
         // 2. Generate Customer Code
         long count = customerRepository.countByTenantId(tenantId);
         String customerCode = String.format("CUST-%05d", count + 1);
+        while (customerRepository.findByTenantIdAndCustomerCode(tenantId, customerCode).isPresent()) {
+            count++;
+            customerCode = String.format("CUST-%05d", count + 1);
+        }
 
         // 3. Generate Referral Code
         String sanitizedName = req.getName().replaceAll("[^A-Za-z]", "").toUpperCase();
@@ -55,6 +59,10 @@ public class CustomerService {
         String prefix = sanitizedName.substring(0, Math.min(sanitizedName.length(), 4));
         int randomSuffix = 1000 + secureRandom.nextInt(9000);
         String referralCode = prefix + "-" + randomSuffix;
+        while (customerRepository.findByTenantIdAndReferralCode(tenantId, referralCode).isPresent()) {
+            randomSuffix = 1000 + secureRandom.nextInt(9000);
+            referralCode = prefix + "-" + randomSuffix;
+        }
 
         Customer customer = Customer.builder()
                 .tenantId(tenantId)

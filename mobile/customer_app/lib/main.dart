@@ -230,6 +230,14 @@ class _CustomerMainShellState extends ConsumerState<CustomerMainShell> {
         ),
         actions: [
           IconButton(
+            icon: const Badge(
+              smallSize: 8,
+              child: Icon(Icons.notifications_outlined),
+            ),
+            tooltip: 'Notifications & Alerts',
+            onPressed: () => _showNotificationsInbox(context, ref),
+          ),
+          IconButton(
             icon: const Icon(Icons.language),
             tooltip: 'Select Language',
             onPressed: () => _showLanguageSelector(context),
@@ -1635,7 +1643,7 @@ class AccountScreen extends ConsumerWidget {
             leading: const Icon(Icons.notifications_none),
             title: const Text('WhatsApp & SMS Notifications'),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () {},
+            onTap: () => _showNotificationPreferences(context, ref),
           ),
           const Divider(height: 32),
           ElevatedButton.icon(
@@ -2000,4 +2008,337 @@ class _KycSubmissionSheetState extends ConsumerState<KycSubmissionSheet> {
     }
   }
 }
+
+// ============================================================================
+// PHASE 7: OMNICHANNEL NOTIFICATIONS INBOX & PREFERENCES (CUSTOMER APP)
+// ============================================================================
+
+class CustomerNotification {
+  final String id;
+  final String title;
+  final String message;
+  final String channel;
+  final String timeAgo;
+  bool isRead;
+
+  CustomerNotification({
+    required this.id,
+    required this.title,
+    required this.message,
+    required this.channel,
+    required this.timeAgo,
+    this.isRead = false,
+  });
+}
+
+class CustomerNotificationPreferences {
+  bool allowWhatsApp;
+  bool allowSms;
+  bool allowPush;
+  bool allowEmail;
+  String preferredLanguage;
+
+  CustomerNotificationPreferences({
+    this.allowWhatsApp = true,
+    this.allowSms = true,
+    this.allowPush = true,
+    this.allowEmail = true,
+    this.preferredLanguage = 'en',
+  });
+}
+
+final customerInboxProvider = StateProvider<List<CustomerNotification>>((ref) {
+  return [
+    CustomerNotification(
+      id: 'notif-1',
+      title: 'Gold Price Drop Alert! 🔔',
+      message: '22K Gold rate has dropped to ₹6,850/g. Tap to accumulate metal in your insured Digi Gold Vault.',
+      channel: 'PUSH',
+      timeAgo: '10m ago',
+      isRead: false,
+    ),
+    CustomerNotification(
+      id: 'notif-2',
+      title: 'Chit Payment Confirmed',
+      message: 'Recd ₹5,000 for chit SN-2026-00012, Rcpt: RCP-99210. 0.729g gold credited to your passbook.',
+      channel: 'WHATSAPP',
+      timeAgo: '2h ago',
+      isRead: false,
+    ),
+    CustomerNotification(
+      id: 'notif-3',
+      title: 'Monthly Chit Due Reminder',
+      message: 'Your Swarna Nidhi instalment of ₹5,000 is due on 15-Oct-2026. Pay easily via UPI.',
+      channel: 'SMS',
+      timeAgo: '1d ago',
+      isRead: true,
+    ),
+    CustomerNotification(
+      id: 'notif-4',
+      title: 'Akshaya Tritiya Advance Booking',
+      message: 'Exclusive: Reserve your gold jewellery at 0% making charges. Offer valid till Akshaya Tritiya.',
+      channel: 'WHATSAPP',
+      timeAgo: '2d ago',
+      isRead: true,
+    ),
+  ];
+});
+
+final customerPreferencesProvider = StateProvider<CustomerNotificationPreferences>((ref) {
+  return CustomerNotificationPreferences();
+});
+
+void _showNotificationsInbox(BuildContext context, WidgetRef ref) {
+  showModalBottomSheet(
+    context: context,
+    isScrollControlled: true,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+    builder: (ctx) {
+      return Consumer(
+        builder: (context, ref, _) {
+          final inbox = ref.watch(customerInboxProvider);
+          final unreadCount = inbox.where((n) => !n.isRead).length;
+
+          return Container(
+            constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.8),
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(Icons.notifications_active, color: Colors.amber),
+                        const SizedBox(width: 8),
+                        const Text('Notifications & Alerts', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                        if (unreadCount > 0) ...[
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(color: Colors.red, borderRadius: BorderRadius.circular(10)),
+                            child: Text('$unreadCount', style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
+                          ),
+                        ],
+                      ],
+                    ),
+                    IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(ctx)),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    TextButton(
+                      onPressed: () {
+                        final updated = inbox.map((n) {
+                          n.isRead = true;
+                          return n;
+                        }).toList();
+                        ref.read(customerInboxProvider.notifier).state = updated;
+                      },
+                      child: const Text('Mark all as read', style: TextStyle(fontSize: 12)),
+                    ),
+                    TextButton.icon(
+                      icon: const Icon(Icons.tune, size: 14),
+                      label: const Text('Preferences', style: TextStyle(fontSize: 12)),
+                      onPressed: () {
+                        Navigator.pop(ctx);
+                        _showNotificationPreferences(context, ref);
+                      },
+                    ),
+                  ],
+                ),
+                const Divider(height: 16),
+                Expanded(
+                  child: inbox.isEmpty
+                      ? const Center(child: Text('No notifications yet', style: TextStyle(color: Colors.grey)))
+                      : ListView.separated(
+                          itemCount: inbox.length,
+                          separatorBuilder: (_, __) => const Divider(height: 1),
+                          itemBuilder: (context, i) {
+                            final notif = inbox[i];
+                            return ListTile(
+                              contentPadding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
+                              leading: CircleAvatar(
+                                backgroundColor: notif.isRead ? Colors.grey.shade100 : Colors.amber.shade100,
+                                child: Icon(
+                                  notif.channel == 'WHATSAPP'
+                                      ? Icons.chat
+                                      : notif.channel == 'SMS'
+                                          ? Icons.sms
+                                          : Icons.notifications,
+                                  color: notif.isRead ? Colors.grey : Colors.amber.shade800,
+                                  size: 18,
+                                ),
+                              ),
+                              title: Text(
+                                notif.title,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: notif.isRead ? FontWeight.normal : FontWeight.bold,
+                                ),
+                              ),
+                              subtitle: Padding(
+                                padding: const EdgeInsets.only(top: 2),
+                                child: Text(notif.message, style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                              ),
+                              trailing: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Text(notif.timeAgo, style: const TextStyle(fontSize: 10, color: Colors.grey)),
+                                  if (!notif.isRead) ...[
+                                    const SizedBox(height: 4),
+                                    Container(width: 8, height: 8, decoration: const BoxDecoration(color: Colors.amber, shape: BoxShape.circle)),
+                                  ],
+                                ],
+                              ),
+                              onTap: () {
+                                final updated = List<CustomerNotification>.from(inbox);
+                                updated[i].isRead = true;
+                                ref.read(customerInboxProvider.notifier).state = updated;
+                              },
+                            );
+                          },
+                        ),
+                ),
+              ],
+            ),
+          );
+        },
+      );
+    },
+  );
+}
+
+void _showNotificationPreferences(BuildContext context, WidgetRef ref) {
+  showModalBottomSheet(
+    context: context,
+    isScrollControlled: true,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+    builder: (ctx) {
+      return StatefulBuilder(
+        builder: (context, setModalState) {
+          final prefs = ref.watch(customerPreferencesProvider);
+
+          return Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text('Notification Preferences', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                    IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(ctx)),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Choose how and where Demo Jewellers updates you on chit dues and bullion rates.',
+                  style: TextStyle(fontSize: 11, color: Colors.grey),
+                ),
+                const SizedBox(height: 16),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  secondary: const Icon(Icons.chat, color: Colors.green),
+                  title: const Text('WhatsApp Notifications', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                  subtitle: const Text('Instant receipt confirmation & payment links', style: TextStyle(fontSize: 11, color: Colors.grey)),
+                  value: prefs.allowWhatsApp,
+                  onChanged: (val) {
+                    setModalState(() => prefs.allowWhatsApp = val);
+                    ref.read(customerPreferencesProvider.notifier).state = prefs;
+                  },
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  secondary: const Icon(Icons.sms, color: Colors.blue),
+                  title: const Text('SMS Text Messages', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                  subtitle: const Text('High priority transactional DLT alerts', style: TextStyle(fontSize: 11, color: Colors.grey)),
+                  value: prefs.allowSms,
+                  onChanged: (val) {
+                    setModalState(() => prefs.allowSms = val);
+                    ref.read(customerPreferencesProvider.notifier).state = prefs;
+                  },
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  secondary: const Icon(Icons.notifications_active, color: Colors.amber),
+                  title: const Text('Push Notifications', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                  subtitle: const Text('Real-time bullion price drops and gold alerts', style: TextStyle(fontSize: 11, color: Colors.grey)),
+                  value: prefs.allowPush,
+                  onChanged: (val) {
+                    setModalState(() => prefs.allowPush = val);
+                    ref.read(customerPreferencesProvider.notifier).state = prefs;
+                  },
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  secondary: const Icon(Icons.email, color: Colors.purple),
+                  title: const Text('Email Statements', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                  subtitle: const Text('Monthly chit passbook statement PDF', style: TextStyle(fontSize: 11, color: Colors.grey)),
+                  value: prefs.allowEmail,
+                  onChanged: (val) {
+                    setModalState(() => prefs.allowEmail = val);
+                    ref.read(customerPreferencesProvider.notifier).state = prefs;
+                  },
+                ),
+                const SizedBox(height: 12),
+                const Text('Preferred Message Language:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    ChoiceChip(
+                      label: const Text('English', style: TextStyle(fontSize: 11)),
+                      selected: prefs.preferredLanguage == 'en',
+                      onSelected: (_) {
+                        setModalState(() => prefs.preferredLanguage = 'en');
+                        ref.read(customerPreferencesProvider.notifier).state = prefs;
+                      },
+                    ),
+                    ChoiceChip(
+                      label: const Text('தமிழ் (Tamil)', style: TextStyle(fontSize: 11)),
+                      selected: prefs.preferredLanguage == 'ta',
+                      onSelected: (_) {
+                        setModalState(() => prefs.preferredLanguage = 'ta');
+                        ref.read(customerPreferencesProvider.notifier).state = prefs;
+                      },
+                    ),
+                    ChoiceChip(
+                      label: const Text('हिन्दी (Hindi)', style: TextStyle(fontSize: 11)),
+                      selected: prefs.preferredLanguage == 'hi',
+                      onSelected: (_) {
+                        setModalState(() => prefs.preferredLanguage = 'hi');
+                        ref.read(customerPreferencesProvider.notifier).state = prefs;
+                      },
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                SizedBox(
+                  width: double.infinity,
+                  height: 46,
+                  child: ElevatedButton(
+                    onPressed: () {
+                      Navigator.pop(ctx);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Notification preferences saved successfully!'), backgroundColor: Colors.green),
+                      );
+                    },
+                    child: const Text('Save Preferences', style: TextStyle(fontWeight: FontWeight.bold)),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      );
+    },
+  );
+}
+
 

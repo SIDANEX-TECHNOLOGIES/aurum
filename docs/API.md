@@ -526,5 +526,50 @@ Cashier counter review action:
 - `action`: `APPROVE` (vaults cash, resets agent's cash-in-hand liability) or `DISPUTE` (flags cash shortage/variance).
 - `remarks`: Denomination check notes (e.g. `₹500x10 bundles verified at Main Vault`).
 
+---
+
+## 7. Notifications & Campaigns API (`/api/v1/notifications`)
+
+### `GET /api/v1/notifications/templates`
+Fetches tenant's notification templates with optional filter by `channel` (`SMS`, `WHATSAPP`, `EMAIL`, `PUSH`, `IN_APP`) or `triggerType`.
+
+### `POST /api/v1/notifications/templates`
+Creates or updates a multilingual notification template:
+```json
+{
+  "templateCode": "PAYMENT_REMINDER_DUE",
+  "channel": "WHATSAPP",
+  "triggerType": "PAYMENT_REMINDER",
+  "languageCode": "ta",
+  "title": "வணக்கம் {{customerName}}",
+  "body": "தங்களின் தங்கச் சேமிப்புத் திட்ட தவணை ₹{{amount}} செலுத்த வேண்டிய தேதி {{dueDate}} ஆகும்."
+}
+```
+
+### `GET /api/v1/notifications/preferences/{customerId}`
+Retrieves customer communication opt-ins (`smsEnabled`, `whatsappEnabled`, `pushEnabled`, `emailEnabled`) and `preferredLanguage` (`en`, `ta`, `hi`).
+
+### `PUT /api/v1/notifications/preferences/{customerId}`
+Updates customer communication preferences.
+
+### `GET /api/v1/notifications/campaigns`
+Lists marketing / festive broadcast campaigns with recipient counts, channel, and execution status (`DRAFT`, `SCHEDULED`, `COMPLETED`).
+
+### `POST /api/v1/notifications/campaigns`
+Creates a new broadcast campaign.
+
+### `POST /api/v1/notifications/campaigns/{id}/send`
+Executes an immediate broadcast campaign to targeted customers, checking their opt-out preferences and dispatching via the zero-cost adapter.
+
+### `GET /api/v1/notifications/inbox`
+Customer self-service in-app notification inbox.
+
+### `POST /api/v1/notifications/inbox/{id}/read`
+Marks an in-app notification as read.
+
+### `GET /api/v1/notifications/logs`
+Audit log of all dispatched messages with delivery status (`SENT`, `DELIVERED`, `SUPPRESSED_OPT_OUT`, `FAILED`) and provider reference.
+
+
 
 

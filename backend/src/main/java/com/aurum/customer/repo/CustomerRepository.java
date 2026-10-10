@@ -22,6 +22,8 @@ public interface CustomerRepository extends JpaRepository<Customer, UUID> {
 
     long countByTenantId(UUID tenantId);
 
+    java.util.List<Customer> findByTenantId(UUID tenantId);
+
     @Query("SELECT c FROM Customer c WHERE c.tenantId = :tenantId AND " +
            "(:status IS NULL OR c.status = :status) AND " +
            "(:branchId IS NULL OR c.branchId = :branchId) AND " +

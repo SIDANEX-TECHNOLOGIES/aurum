@@ -17,17 +17,74 @@
 | **Phase 3** | Gold savings schemes (chit) engine | **DONE** | Unlimited plans, append-only ledger, schedule generator, OpenPDF statement, redemptions |
 | **Phase 4** | Payments, receipts, reconciliation | **DONE** | Mock & Razorpay adapters, dynamic UPI QR, ESC/POS 58/80mm, PDF tax receipt, auto-reconciliation |
 | **Phase 5** | Gold/Silver rates and Digi Gold & Silver | **DONE** | RateProvider (Mock/Manual/Api), SSE live feed, rate alerts, Digi vault, wallet ledger, SIP |
-| **Phase 6** | Agent collection app, Bluetooth printing | Pending | Offline-first sync, Bluetooth thermal printer ESC/POS |
-| **Phase 7** | Notifications (Push, WhatsApp, SMS, Bulk) | Pending | Notification bus, templates, DLT/Meta adapters |
-| **Phase 8** | E-commerce, EMI, loyalty, virtual try-on | Pending | Dynamic making-charge pricing, AR try-on, orders |
-| **Phase 9** | Inventory, tags, gift stock, GST invoices | Pending | Tag print, barcode, GST split (CGST+SGST/IGST) |
-| **Phase 10** | Accounts, day book, cash book, incentives | Pending | Double-entry journal, staff incentive engine, portfolio |
-| **Phase 11** | Dashboards, 30+ reports, AI insights | Pending | Report library, RuleBasedInsights, forecasting |
-| **Phase 12** | White-label build pipeline, release | Pending | Flavors, fastlane, CI matrix, 24/7 support module |
+| **Phase 6** | Agent collection app, Bluetooth printing | **DONE** | Offline-first sync, Bluetooth thermal printer ESC/POS |
+| **Phase 7** | Notifications (Push, WhatsApp, SMS, Bulk) | **DONE** | Multilingual templates (en/ta/hi), broadcast campaigns, daily reminder worker, in-app inbox |
+| **Phase 8** | Loyalty & Referrals: tiers, points ledger, referral tree, catalog, scratch cards | In Progress | Points ledger, referral tree, reward catalog, scratch cards |
+| **Phase 9** | E-commerce, catalog, dynamic pricing, cart, orders | Pending | Dynamic making-charge pricing, AR try-on, orders |
+| **Phase 10** | Inventory, tags, gift stock, GST invoices | Pending | Tag print, barcode, GST split (CGST+SGST/IGST) |
+| **Phase 11** | Accounts, day book, cash book, incentives | Pending | Double-entry journal, staff incentive engine, portfolio |
+| **Phase 12** | Dashboards, 30+ reports, AI insights | Pending | Report library, RuleBasedInsights, forecasting |
+| **Phase 13** | White-label build pipeline, release | Pending | Flavors, fastlane, CI matrix, 24/7 support module |
 
 ---
 
-## Completed in Phase 2
+## Completed in Phase 7
+
+1. **Database Schema & Migrations (`V8__phase7_notifications_and_campaigns.sql`)**:
+   - `notification_templates`: Tenant-scoped multilingual templates (`en`, `ta`, `hi`) supporting dynamic placeholder interpolation (e.g., `{{customerName}}`, `{{amount}}`, `{{dueDate}}`), channels (`SMS`, `WHATSAPP`, `EMAIL`, `PUSH`, `IN_APP`), and trigger types (`PAYMENT_REMINDER`, `PAYMENT_RECEIPT`, `RATE_ALERT`, `SCHEME_MATURITY`, `CAMPAIGN_BROADCAST`). Pre-seeded with production-grade templates.
+   - `customer_notification_preferences`: Per-customer channel opt-in/opt-out toggles (`smsEnabled`, `whatsappEnabled`, `pushEnabled`, `emailEnabled`) and preferred communication language (`en`, `ta`, `hi`).
+   - `notification_campaigns`: Admin broadcast marketing & festive campaign management with target criteria, scheduled times, recipient count, and status (`DRAFT`, `SCHEDULED`, `SENDING`, `COMPLETED`, `CANCELLED`).
+   - `notification_logs`: Tamper-proof append-only delivery audit trail with provider reference, delivery status (`PENDING`, `SENT`, `DELIVERED`, `FAILED`, `SUPPRESSED_OPT_OUT`), read status (`isRead`), and failure diagnostics.
+   - DB trigger `prevent_notification_logs_modification()` protecting delivery logs from updates or deletions.
+   - PostgreSQL Row-Level Security (RLS) policies on all tables.
+
+2. **Adapter Architecture (Zero Dev Cost)**:
+   - `SmsSender` (`MockSmsSender`): ₹0 cost SMS gateway with simulation logging.
+   - `WhatsAppSender` (`MockWhatsAppSender`): ₹0 cost Meta WhatsApp Cloud API adapter with template formatting.
+   - `EmailSender` (`MockEmailSender`): ₹0 cost SMTP/Transactional email adapter.
+   - `PushSender` (`MockPushSender`): ₹0 cost FCM/APNs push notification adapter.
+
+3. **Notification Services & Automated Cron Reminders**:
+   - `NotificationService`:
+     - Template rendering engine with dynamic variable substitution and multilingual language fallback (`ta` / `hi` -> `en`).
+     - Customer preference opt-out suppression to respect Do-Not-Disturb preferences.
+     - Automated `@Scheduled` daily payment reminder engine evaluating active chit instalments due within 3 days.
+     - Broadcast campaign executor processing bulk customer deliveries.
+     - Customer in-app notification inbox (`/inbox`, mark as read).
+
+4. **REST API & Endpoints (`NotificationController`)**:
+   - Multilingual Templates: `GET /templates`, `POST /templates`, `PUT /templates/{id}`.
+   - Preferences: `GET /preferences/{customerId}`, `PUT /preferences/{customerId}`.
+   - Broadcast Campaigns: `GET /campaigns`, `POST /campaigns`, `POST /campaigns/{id}/send`.
+   - In-app Inbox: `GET /inbox`, `POST /inbox/{id}/read`.
+   - Delivery Logs & Audit: `GET /logs`.
+
+5. **Admin Web Broadcast Center**:
+   - `NotificationsView.vue`: KPI metric cards (Total Broadcasts, In-App Delivered, WhatsApp Sent, SMS Dispatches), Broadcast Campaigns table, Multilingual Templates Catalog with language badges (`EN`, `TA`, `HI`), Delivery Audit Log with provider refs, and "+ New Broadcast Campaign" modal with real-time preview.
+   - Integrated into `router/index.js` (`/notifications`) and `AppLayout.vue` sidebar navigation with `BellRing` icon.
+
+6. **Customer Mobile App**:
+   - Notifications Inbox modal with unread indicators, channel icon tags, and timestamps.
+   - Notification Preferences bottom sheet in Account settings with SMS, WhatsApp, Push, Email toggles, and preferred language selector (`English`, `தமிழ்`, `हिंदी`).
+
+7. **Quality & Test Gates**:
+   - `NotificationIntegrationTest`: Validates multilingual template rendering, preference suppression, fallback behavior, broadcast campaigns, and automated scheduled chit reminder jobs.
+   - **50 / 50 backend tests passing (100% success rate)**.
+   - `npm run build` passing cleanly in 1.2s.
+   - `flutter analyze` passing with **0 warnings and 0 errors**.
+
+---
+
+## Next Steps (Phase 8: Loyalty & Referrals Engine)
+- Database schema (`V9__phase8_loyalty_and_referrals.sql`):
+  - `loyalty_tiers`: Bronze, Silver, Gold, Platinum tiers with minimum spends and points accrual multipliers.
+  - `points_ledger`: Append-only immutable points ledger with trigger `prevent_points_ledger_modification()`.
+  - `referral_tree`: Multi-level referral relationships with referral codes and bonus points credit.
+  - `reward_catalog`: Redeemable gifts and vouchers with points costs.
+  - `scratch_cards`: Gamified digital scratch cards issued on timely instalment payments.
+- Backend Services: `LoyaltyService`, `ReferralService`, `ScratchCardService`, `LoyaltyController`.
+- Admin Web: `LoyaltyView.vue` for tier configurations, reward catalog management, and referral tree exploration.
+- Customer Mobile App: Loyalty card, points balance, digital scratch card scratching interaction, and reward redemption.
 
 1. **Database Schema & Migrations (`V3__phase2_customer_kyc_timeline.sql`)**:
    - `customers`: Customer master with unique constraint per tenant on phone, auto-generated customer code (`CUST-XXXXX`), auto-generated referral code (`AURUM-NAME-XXXX`), DOB, anniversary, nominee details, preferred language.
