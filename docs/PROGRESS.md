@@ -21,7 +21,51 @@
 | **Phase 7** | Notifications (Push, WhatsApp, SMS, Bulk) | **DONE** | Multilingual templates (en/ta/hi), broadcast campaigns, daily reminder worker, in-app inbox |
 | **Phase 8** | Loyalty & Referrals: tiers, points ledger, referral tree, catalog, scratch cards | **DONE** | Points ledger, referral tree, reward catalog, scratch cards, tiers |
 | **Phase 9** | E-commerce, catalog, dynamic pricing, cart, orders | **DONE** | Live bullion retail pricing, product quota (200), AR try-on, savings voucher checkout, logistics adapter & AWB tracking |
-| **Phase 10** | Inventory, tags, gift stock, GST invoices | Pending | Tag print, barcode, GST split (CGST+SGST/IGST) |
+| **Phase 10** | Inventory, tags, gift stock, GST invoices | **DONE** | Physical inventory, barcode/HUID tags, gift stock receipts, POS billing, intra/inter-state GST, old gold trade-in, credit notes |
+| **Phase 11** | Gold loan, valuation, EMI, pledge, auction | Pending | Gold loan calculations, interest, auctions, notices |
+
+---
+
+## Completed in Phase 10
+
+1. **Database Schema & Migrations (`V11__phase10_inventory_tags_gifts_invoicing.sql`)**:
+   - `stock_items`: Tagged physical items with `tag_no`, `huid` (Hallmark Unique ID), `barcode`, `rfid_epc`, metal, purity, gross/stone/net weights (`NUMERIC(12,3)`), making charges, `counter_location`, and status (`IN_STOCK`, `RESERVED`, `SOLD`, `MELTED`, `RETURNED`).
+   - `stock_movements`: Append-only stock audit ledger with PostgreSQL trigger `prevent_stock_movement_modification()` strictly forbidding updates and deletes (Rule 7).
+   - `gift_items` & `gift_issues`: Promotional and scheme enrolment gift stock inventory and customer issue log.
+   - `invoice_sequences`: Pessimistic locking for gap-free sequence numbering per branch and financial year (`INV-{BRANCH}-{FY}-{SEQ:05d}`).
+   - `invoices`, `invoice_items`, `invoice_old_gold_items`, `invoice_payments`, `credit_notes`: Complete GST billing engine with line items, old gold melting appraisals, and credit notes.
+   - PostgreSQL Row-Level Security (RLS) policies on all 10 tables (Rule 1). Seeded with Demo Jewellers stock and gift items.
+
+2. **Adapter Architecture (Zero Dev Cost - Rule 3)**:
+   - `EInvoiceProvider` interface: Contract for GST e-Invoice registration, IRN generation, and e-Way bill creation.
+   - `MockEInvoiceProvider`: ₹0 dev cost mock generating 64-char simulated IRN hashes, signed QR code payloads, and e-Way bills.
+
+3. **Physical Inventory & Barbell Tag Printing**:
+   - `InventoryService`: Stock inwarding, tag scanning by Tag No / HUID, counter transfer, and OpenPDF printable barbell jewellery tags with ZXing Code128 barcodes, HUID, purity, and gross/net weights.
+
+4. **Gift Stock & Issuance Receipts**:
+   - `GiftService`: Gift master catalog, stock replenishment, gift issue flow with OpenPDF Gift Handover Acknowledgement Receipts.
+
+5. **POS Billing & Indian GST Invoicing Engine**:
+   - `InvoiceService`:
+     - Gap-free sequential invoice numbering with pessimistic locking.
+     - State-based GST calculation: Intra-State (CGST 1.5% + SGST 1.5% = 3.0%) vs Inter-State (IGST 3.0%).
+     - Old Gold exchange valuation deduction based on assessed purity, melting loss %, and buy rate.
+     - "Pay with savings scheme" voucher redemption and loyalty point deductions.
+     - Automatic stock status transition to `SOLD` and append-only `stock_movements` ledger entry (`SALE_OUTWARD`).
+     - Credit Notes for customer returns, exchanges, or billing corrections.
+     - OpenPDF Tax Invoice generation with company GSTIN, HSN summary, and payment breakdowns.
+
+6. **Admin Web Portal**:
+   - `InventoryAdminView.vue`: Tagged stock inventory, HUID verification, counter locations, barcode scanner lookup, tag PDF print, and movement audit modal.
+   - `InvoicingAdminView.vue`: POS billing interface with item scanner, live metal rates, old gold appraisal, voucher redemptions, tax calculation, PDF print, and invoice history.
+   - `GiftsAdminView.vue`: Gift catalog master, stock alerts, gift issuance modal, and instant receipt PDF download.
+
+7. **Quality Gates & Test Coverage**:
+   - Backend integration tests: `InventoryAndInvoiceIntegrationTest` passing all 5 test scenarios (Intra-state GST, Inter-state GST with old-gold trade-in & scheme voucher, tag barcodes, gift receipts, and ledger immutability).
+   - Entire backend test suite (65 tests) passing 100%.
+   - Mobile Flutter apps: `staff_app` and `customer_app` analyzed with 0 errors and 0 warnings.
+   - Admin Web: `npm run build` completed cleanly.
 
 ---
 

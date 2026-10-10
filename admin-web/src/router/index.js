@@ -22,6 +22,9 @@ import NotificationsView from '../views/NotificationsView.vue'
 import LoyaltyView from '../views/LoyaltyView.vue'
 import CatalogAdminView from '../views/CatalogAdminView.vue'
 import OrdersAdminView from '../views/OrdersAdminView.vue'
+import InventoryAdminView from '../views/InventoryAdminView.vue'
+import InvoicingAdminView from '../views/InvoicingAdminView.vue'
+import GiftsAdminView from '../views/GiftsAdminView.vue'
 import { useAuthStore } from '../stores/auth'
 
 const routes = [
@@ -131,6 +134,24 @@ const routes = [
         name: 'orders',
         component: OrdersAdminView,
         meta: { title: 'Orders & Logistics', breadcrumbs: ['Home', 'E-Commerce', 'Orders'] }
+      },
+      {
+        path: 'inventory',
+        name: 'inventory',
+        component: InventoryAdminView,
+        meta: { title: 'Physical Inventory & Tags', breadcrumbs: ['Home', 'Inventory', 'Stock & Tags'] }
+      },
+      {
+        path: 'invoices',
+        name: 'invoices',
+        component: InvoicingAdminView,
+        meta: { title: 'POS Billing & GST Invoices', breadcrumbs: ['Home', 'Billing', 'Invoicing'] }
+      },
+      {
+        path: 'gifts',
+        name: 'gifts',
+        component: GiftsAdminView,
+        meta: { title: 'Gift Stock & Promotions', breadcrumbs: ['Home', 'Inventory', 'Gifts'] }
       },
       {
         path: 'staff',

@@ -767,6 +767,128 @@ Generates tracking AWB (e.g. `BVC-BLR-2026-8812`), transitions order to `SHIPPED
 ### `GET /api/v1/orders/{id}/tracking`
 Returns real-time courier tracking milestones and delivery checkpoints.
 
+---
+
+## 11. Physical Inventory, Tag Printing, Gift Stock & GST Invoicing (Phase 10)
+
+### `GET /api/v1/inventory/items`
+Filters inventory stock items by `branchId`, `counterLocation`, `status` (`IN_STOCK`, `RESERVED`, `SOLD`, `MELTED`), and `metal` (`GOLD`, `SILVER`, `PLATINUM`).
+
+### `POST /api/v1/inventory/items`
+Inwards a tagged jewellery stock piece:
+```json
+{
+  "tagNo": "TAG-GLD-1001",
+  "huid": "AB1234",
+  "metal": "GOLD",
+  "purity": "22K",
+  "grossWeightGrams": 14.500,
+  "stoneWeightGrams": 0.500,
+  "netWeightGrams": 14.000,
+  "makingChargeType": "PER_GRAM",
+  "makingChargeValuePaise": 55000,
+  "counterLocation": "Counter A - Bridal Display",
+  "remarks": "Inwarded from master artisan"
+}
+```
+
+### `GET /api/v1/inventory/scan`
+Instant tag barcode / RFID / HUID lookup:
+- Parameters: `tagNo=...` or `huid=...`
+
+### `GET /api/v1/inventory/items/{id}/tag-pdf`
+Generates a printable PDF barbell jewellery tag with ZXing Code128 barcode, HUID hallmark, purity, and gross/net weights.
+
+### `GET /api/v1/inventory/items/{id}/movements`
+Returns the append-only stock movement audit ledger for an item (`PURCHASE_INWARD`, `SALE_OUTWARD`, `MELTING_ISSUE`, `COUNTER_TRANSFER`).
+
+### `GET /api/v1/gifts/items`
+Lists promotional and savings scheme gift master items with current stock levels.
+
+### `POST /api/v1/gifts/items`
+Creates a gift item master definition:
+```json
+{
+  "itemCode": "GIFT-SILVER-COIN",
+  "name": "5g Pure Silver Laxmi Coin",
+  "costPricePaise": 50000,
+  "stockQuantity": 100,
+  "minStockThreshold": 10
+}
+```
+
+### `POST /api/v1/gifts/items/{id}/stock?quantity=50`
+Replenishes gift stock inventory.
+
+### `POST /api/v1/gifts/issue`
+Issues a promotional/scheme gift to a customer and decrements stock:
+```json
+{
+  "giftItemId": "uuid",
+  "customerId": "uuid",
+  "quantity": 1,
+  "occasion": "SCHEME_ENROLMENT",
+  "remarks": "Welcome incentive"
+}
+```
+
+### `GET /api/v1/gifts/issues/{id}/receipt-pdf`
+Generates an OpenPDF Gift Issue Handover Acknowledgement Receipt.
+
+### `POST /api/v1/invoices`
+Creates a GST Tax Invoice with gap-free sequence numbering (`INV-{BRANCH}-{FY}-{SEQ:05d}`), state-based GST calculation (Intra-State: CGST 1.5% + SGST 1.5% vs Inter-State: IGST 3.0%), Old Gold trade-in deduction, and scheme voucher redemption:
+```json
+{
+  "customerId": "uuid",
+  "customerName": "Kavitha Sundaram",
+  "customerPhone": "9840123456",
+  "customerAddress": "42 Cathedral Rd, Chennai",
+  "customerStateCode": "33",
+  "items": [
+    {
+      "stockItemId": "uuid",
+      "tagNo": "TAG-GLD-1001",
+      "itemDescription": "22K Traditional Haram",
+      "hsnCode": "7113",
+      "metal": "GOLD",
+      "purity": "22K",
+      "grossWeightGrams": 24.500,
+      "netWeightGrams": 24.500,
+      "ratePaisePerGram": 715000,
+      "makingChargePaise": 1400000
+    }
+  ],
+  "oldGoldItems": [
+    {
+      "itemDescription": "Old 22K Broken Chain",
+      "grossWeightGrams": 5.000,
+      "purityAssessed": "22K",
+      "meltingLossPercent": 2.0,
+      "buyRatePaisePerGram": 680000
+    }
+  ],
+  "redemptionVoucherCode": "VOUCH-GST-20K",
+  "loyaltyPointsRedeemed": 500
+}
+```
+
+### `GET /api/v1/invoices/{id}`
+Returns full invoice breakdown including line items, old gold trade-in appraisals, tax splits, and payment entries.
+
+### `GET /api/v1/invoices/{id}/pdf`
+Downloads an official OpenPDF GST Tax Invoice with business GSTIN, customer details, HSN breakdown, tax breakdown, and IRN / QR code placeholder.
+
+### `POST /api/v1/invoices/{id}/credit-note`
+Issues a credit note for customer return, exchange, or billing adjustment:
+```json
+{
+  "reason": "CUSTOMER_RETURN",
+  "refundAmountPaise": 18500000,
+  "refundMode": "STORE_CREDIT_VOUCHER",
+  "notes": "Returned within 48h policy"
+}
+```
+
 
 
 

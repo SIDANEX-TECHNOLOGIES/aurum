@@ -158,7 +158,9 @@ import {
   BellRing,
   Award,
   ShoppingBag,
-  Package
+  Package,
+  ScanBarcode,
+  Receipt
 } from 'lucide-vue-next'
 
 const router = useRouter()
@@ -169,6 +171,9 @@ const authStore = useAuthStore()
 
 const allNavItems = [
   { path: '/', label: 'Dashboard', icon: LayoutDashboard, roles: ['*'] },
+  { path: '/invoices', label: 'POS Billing & GST', icon: Receipt, roles: ['*'] },
+  { path: '/inventory', label: 'Physical Inventory', icon: ScanBarcode, roles: ['*'] },
+  { path: '/gifts', label: 'Gift Stock', icon: Gift, roles: ['*'] },
   { path: '/customers', label: 'Customers', icon: UserCheck, roles: ['*'] },
   { path: '/kyc-reviews', label: 'KYC Reviews', icon: ShieldAlert, roles: ['OWNER', 'BRANCH_MANAGER'] },
   { path: '/schemes', label: 'Scheme Plans', icon: Layers, roles: ['*'] },
