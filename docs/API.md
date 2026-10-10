@@ -121,3 +121,53 @@ Toggles a platform feature flag for a tenant.
 
 ### `PUT /api/v1/super-admin/tenants/{tenantId}/branding`
 Updates custom branding colors, logo URLs, and contact information.
+
+---
+
+## 5. Customer Master & KYC Verification Endpoints
+*Requires JWT Bearer Header*
+
+### `GET /api/v1/customers`
+Searches customers with fuzzy trigram matching on name, phone, or customer code with pagination.
+- Query params: `query`, `status`, `branchId`, `page`, `size`
+
+### `POST /api/v1/customers`
+Creates a customer profile (counter / staff registration). Generates unique `customerCode` and `referralCode`.
+- Conflict: Returns `409 Conflict` if mobile number already exists for tenant.
+
+### `GET /api/v1/customers/{id}`
+Fetches customer profile by ID including current KYC status.
+
+### `PUT /api/v1/customers/{id}`
+Updates customer personal, contact, address, and nominee details.
+
+### `GET /api/v1/customers/{id}/360`
+Aggregates Customer 360° overview: Profile + Masked KYC + Activity Timeline + Scheme/Gold balances.
+
+### `GET /api/v1/customers/{id}/timeline`
+Fetches chronological append-only lifecycle event stream for customer.
+
+### `POST /api/v1/customers/merge`
+Merges duplicate customer accounts. Requires `OWNER` or `BRANCH_MANAGER` role.
+
+### `GET /api/v1/customers/me`
+Self-service profile endpoint for authenticated customer mobile app.
+
+### `PUT /api/v1/customers/me`
+Self-service profile update endpoint for authenticated customer mobile app.
+
+### `POST /api/v1/customers/{customerId}/kyc`
+Submits PAN & Aadhaar details and document URLs. Numbers are encrypted using 256-bit AES-GCM and stored with masked representations (`XXXXXX1234`).
+
+### `POST /api/v1/customers/me/kyc`
+Self-service KYC submission for authenticated customer mobile app.
+
+### `GET /api/v1/customers/{customerId}/kyc`
+Fetches KYC document details (returns masked PAN & Aadhaar only; raw credentials are never exposed).
+
+### `POST /api/v1/customers/{customerId}/kyc/review`
+Compliance review action. Accepts `status: "VERIFIED" | "REJECTED"` and optional `rejectionReason`. Requires `BRANCH_MANAGER` or `OWNER` role.
+
+### `GET /api/v1/customers/kyc/pending`
+Lists pending KYC verification submissions for back-office compliance queue.
+

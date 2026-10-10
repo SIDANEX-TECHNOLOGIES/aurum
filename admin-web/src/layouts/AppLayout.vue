@@ -140,13 +140,15 @@ import {
   LayoutDashboard,
   Layers,
   Users,
+  ShieldAlert,
   Building2,
   ShieldCheck,
   ToggleRight,
   Settings,
   Sun,
   Moon,
-  LogOut
+  LogOut,
+  UserCheck
 } from 'lucide-vue-next'
 
 const router = useRouter()
@@ -157,6 +159,8 @@ const authStore = useAuthStore()
 
 const allNavItems = [
   { path: '/', label: 'Dashboard', icon: LayoutDashboard, roles: ['*'] },
+  { path: '/customers', label: 'Customers', icon: UserCheck, roles: ['*'] },
+  { path: '/kyc-reviews', label: 'KYC Reviews', icon: ShieldAlert, roles: ['OWNER', 'BRANCH_MANAGER'] },
   { path: '/schemes', label: 'Gold Schemes', icon: Layers, roles: ['*'] },
   { path: '/staff', label: 'Staff Directory', icon: Users, roles: ['OWNER', 'BRANCH_MANAGER'] },
   { path: '/branches', label: 'Branches', icon: Building2, roles: ['OWNER'] },

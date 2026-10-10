@@ -8,6 +8,9 @@ import BranchesView from '../views/BranchesView.vue'
 import RolesView from '../views/RolesView.vue'
 import FeaturesView from '../views/FeaturesView.vue'
 import LoginView from '../views/LoginView.vue'
+import CustomersView from '../views/CustomersView.vue'
+import CustomerDetailsView from '../views/CustomerDetailsView.vue'
+import KycReviewView from '../views/KycReviewView.vue'
 import { useAuthStore } from '../stores/auth'
 
 const routes = [
@@ -27,6 +30,24 @@ const routes = [
         name: 'dashboard',
         component: DashboardView,
         meta: { title: 'Dashboard', breadcrumbs: ['Home', 'Dashboard'] }
+      },
+      {
+        path: 'customers',
+        name: 'customers',
+        component: CustomersView,
+        meta: { title: 'Customer Directory', breadcrumbs: ['Home', 'Customers'] }
+      },
+      {
+        path: 'customers/:id',
+        name: 'customer-details',
+        component: CustomerDetailsView,
+        meta: { title: 'Customer 360° Profile', breadcrumbs: ['Home', 'Customers', 'Profile 360°'] }
+      },
+      {
+        path: 'kyc-reviews',
+        name: 'kyc-reviews',
+        component: KycReviewView,
+        meta: { title: 'KYC Verification Queue', breadcrumbs: ['Home', 'Compliance', 'KYC Reviews'], requiredRole: ['OWNER', 'BRANCH_MANAGER'] }
       },
       {
         path: 'schemes',
@@ -96,7 +117,6 @@ router.beforeEach((to, from, next) => {
   if (to.meta.requiredRole && Array.isArray(to.meta.requiredRole)) {
     const currentRole = authStore.role
     if (!to.meta.requiredRole.includes(currentRole) && currentRole !== 'OWNER' && currentRole !== 'SUPER_ADMIN') {
-      // Role not allowed: redirect to dashboard
       return next('/')
     }
   }

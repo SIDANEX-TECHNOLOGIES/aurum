@@ -15,6 +15,10 @@ public final class TenantContext {
         CURRENT_TENANT_CODE.set(tenantCode);
     }
 
+    public static void setTenantId(UUID tenantId) {
+        CURRENT_TENANT_ID.set(tenantId);
+    }
+
     public static UUID getTenantId() {
         return CURRENT_TENANT_ID.get();
     }

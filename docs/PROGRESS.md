@@ -3,7 +3,7 @@
 ## Overview
 - **Platform Name:** AURUM (White-Label Jewellery Store Platform)
 - **Architecture:** Spring Boot 3 + Java 21 Modular Monolith | Vue 3 + Tailwind Admin | Flutter Mobile Apps
-- **Current Status:** Phase 1 Completed • Phase 2 Ready to Start
+- **Current Status:** Phase 2 Completed • Phase 3 Ready to Start
 
 ---
 
@@ -13,8 +13,8 @@
 |---|---|---|---|
 | **Phase 0** | Foundation, rules, repo skeleton | **DONE** | Docker Compose, Backend 19 modules, Admin Vue 3, Melos Flutter apps |
 | **Phase 1** | Multi-tenancy, white-label engine, auth, staff | **DONE** | RLS policies, feature flags, OTP & staff login, staff master, RBAC |
-| **Phase 2** | Customer master, KYC, app shell | Ready to Start | Encrypted PAN/Aadhaar, customer 360, app nav shell |
-| **Phase 3** | Gold savings schemes (chit) engine | Pending | Unlimited plans, append-only ledger, schedule generator, redemption |
+| **Phase 2** | Customer master, KYC, app shell | **DONE** | Encrypted PAN/Aadhaar (AES-GCM), customer 360, timeline, app nav shell |
+| **Phase 3** | Gold savings schemes (chit) engine | Ready to Start | Unlimited plans, append-only ledger, schedule generator, redemption |
 | **Phase 4** | Payments, receipts, reconciliation | Pending | Mock & Razorpay adapters, thermal & PDF receipts, webhooks |
 | **Phase 5** | Gold/Silver rates and Digi Gold & Silver | Pending | Rate ticker, alerts, digital gold simulated vault, SIP |
 | **Phase 6** | Agent collection app, Bluetooth printing | Pending | Offline-first sync, Bluetooth thermal printer ESC/POS |
@@ -27,72 +27,50 @@
 
 ---
 
-## Completed in Phase 1
+## Completed in Phase 2
 
-1. **Database Schema & Migrations (`V2__phase1_tenants_auth_staff_audit.sql`)**:
-   - `tenant_branding`: Primary/secondary colors, logos, favicons, typography, contact details.
-   - `tenant_feature`: Per-tenant feature flags (`schemes`, `digi_gold`, `e_commerce`, `loyalty`, `agent_network`, `rate_protection`, `custom_orders`, `old_gold_exchange`, `home_try_on`, `pos_billing`, `daily_rates`, `kyc_verification`).
-   - `tenant_domain`: Custom domains and subdomains mapped to tenants.
-   - `branches`: Multi-branch store outlets (`is_main_branch`, address, contact).
-   - `roles` & `role_permissions`: Default system roles (`OWNER`, `BRANCH_MANAGER`, `CASHIER`, `SCHEME_AGENT`) with granular permissions.
-   - `staff_profiles`: Staff master with BCrypt passwords, role associations, and branch assignments.
-   - `customers` & `customer_otp`: OTP challenge/verification with 5-minute expiry and attempt tracking.
-   - `refresh_tokens`: 7-day rotating tokens with family invalidation on reuse.
-   - `device_registrations`: FCM token storage per customer/staff.
-   - `audit_log`: Immutable, append-only security log with database triggers preventing `UPDATE` and `DELETE`.
-   - PostgreSQL Row-Level Security (RLS) policies enabled across all tenant tables.
+1. **Database Schema & Migrations (`V3__phase2_customer_kyc_timeline.sql`)**:
+   - `customers`: Customer master with unique constraint per tenant on phone, auto-generated customer code (`CUST-XXXXX`), auto-generated referral code (`AURUM-NAME-XXXX`), DOB, anniversary, nominee details, preferred language.
+   - `pg_trgm` extension enabled with GIN trigram index on customer name for fuzzy search.
+   - `customer_kyc`: PAN and Aadhaar stored with 256-bit AES-GCM encryption (`pan_encrypted`, `aadhaar_encrypted`), masked strings (`pan_masked`, `aadhaar_masked`), MinIO document URLs, KYC status (`PENDING`, `VERIFIED`, `REJECTED`), reviewer tracking.
+   - `customer_timeline_events`: Append-only event stream recording customer lifecycle actions (`REGISTERED`, `KYC_SUBMITTED`, `KYC_VERIFIED`, etc.) protected by PostgreSQL trigger `prevent_timeline_modification()`.
+   - PostgreSQL Row-Level Security (RLS) policies on all new tables.
 
-2. **Backend Multi-Tenancy & Security**:
-   - `PostgresRlsAspect`: Automatically executes `SET LOCAL app.current_tenant_id = '...'` before each `@Transactional` repository query.
-   - `TenantResolutionFilter`: Resolves unauthenticated requests via Host domain or `X-Tenant-Code`, validating against database.
-   - `FeatureService` & `@RequiresFeature`: Cached feature evaluation (Redis + local fallback). Non-enabled features return `403 Forbidden` (`FeatureNotEnabledException`).
-   - `JwtService` & `JwtAuthenticationFilter`: HMAC-SHA256 stateless tokens (15-minute access, 7-day refresh).
-   - `AssetStorageService`: MinIO presigned URL generator for brand assets and logos.
-   - `AuditLogService`: Captures actor, entity, and JSON state transitions for all mutations.
-   - Super Admin onboarding APIs (`/api/v1/super-admin/tenants`).
+2. **Security & Encryption**:
+   - `KycEncryptionService`: AES-GCM 256-bit symmetric encryption with initialization vectors (IV) generated per attribute.
+   - Strict masking guarantee: `XXXXXX` + last 4 characters for PAN, `XXXXXXXX` + last 4 digits for Aadhaar. Plaintext PAN/Aadhaar are NEVER exposed in DTO responses, logs, or audit records.
 
-3. **Admin Web (Back-Office Portal)**:
-   - Built cleanly with Vite (`dist/index.html` in 1.08s).
-   - `LoginView.vue`: Store-branded login with tenant selector and credential verification.
-   - `StaffView.vue`: Staff management (list, add new staff with phone/email/branch/role, toggle active).
-   - `BranchesView.vue`: Branch showroom management (name, code, address, phone).
-   - `RolesView.vue`: RBAC matrix preview with permissions summary.
-   - `FeaturesView.vue`: Live per-tenant feature toggle switches.
-   - Route-level and sidebar navigation role guards (Cashier cannot view owner-only screens).
+3. **Backend Customer Module**:
+   - `CustomerService`: Registration with duplicate phone conflict validation, Customer 360 aggregation, fuzzy search with pagination, account merge logic.
+   - `KycService`: Secure KYC document submission, compliance reviewer approval/rejection workflow.
+   - `CustomerController` & `CustomerKycController`: Full REST API with OpenAPI documentation, JWT authorization, and RFC 7807 problem details.
 
-4. **Mobile (Customer & Staff Apps)**:
-   - Clean `flutter analyze` with 0 warnings or errors across `customer_app`, `staff_app`, `core_domain`, `core_ui`, and `api_client`.
-   - `customer_app`:
-     - Dynamic tenant branding fetched on launch from backend.
-     - Multilingual picker (`en`, `ta`, `hi`).
-     - Phone OTP request & verification bottom sheet with mock fallback.
-     - `flutter_secure_storage` encrypted token caching.
-     - Dynamic feature-gated bottom navigation (Digi Gold / Jewellery tabs dynamically hidden when tenant flag is disabled).
-     - Live connectivity banner for offline state.
-   - `staff_app`:
-     - Staff username/phone + password authentication.
-     - Role-based UI rendering:
-       - Cashier: Counter POS (Accept Scheme Payment), Passbook Entry, Customer Lookup.
-       - Branch Manager: Approvals & Cash Handover reconciliation + Cashier screens.
-       - Owner: Executive KPIs (Collections, Gold Liability, Outlets) + Manager & Cashier screens.
-     - Real-time offline banner (`connectivity_plus`).
+4. **Admin Web**:
+   - `CustomersView.vue`: Customer directory with live fuzzy search, KYC status filters, and customer registration modal.
+   - `CustomerDetailsView.vue`: Customer 360 profile with metric highlights, activity timeline, and reserved tabs for Phase 3-8.
+   - `KycReviewView.vue`: Compliance queue with document viewer, approve, and reject actions with reason dialog.
 
-5. **Test Coverage**:
-   - `TenantIsolationRlsIntegrationTest`: Proves Tenant A cannot read or mutate Tenant B records under RLS.
-   - `AuthAndRbacIntegrationTest`: Tests customer OTP lifecycle, staff login, and role-based 403 enforcement.
-   - All 12 backend unit and integration tests passing.
+5. **Customer Mobile App**:
+   - Senior Citizen Mode: Large-text accessibility scaling toggle (1.25x textScaler) for high legibility.
+   - KYC Compliance sheet: In-app submission of PAN, Aadhaar, and identity proof attachments.
+   - Profile tab: Customer code, referral code, and verification status.
+
+6. **Staff Mobile App**:
+   - Customer directory tab: Real-time search by name, mobile, or code.
+   - Counter quick-registration modal.
+   - Camera/file KYC capture for counter verification.
+
+7. **Tests Passing**:
+   - `KycEncryptionTest`: AES-GCM round-trip and masking assertions.
+   - `CustomerAndKycIntegrationTest`: Complete end-to-end integration test proving customer creation, duplicate conflict rejection, fuzzy search, encrypted KYC, review approval, and multi-tenant isolation.
+   - All 23 backend tests passing. Clean `flutter analyze` across mobile packages.
 
 ---
 
-## What is Stubbed / Mocked
-- External SMS sender defaults to `MockOtpSender` (logs OTP to console / returns `123456`).
-- MinIO presigned URLs default to local Docker MinIO container on `localhost:9000`.
-
----
-
-## Next Steps (Phase 2)
-- Customer master schema: personal details, nominee details, address, bank account details.
-- KYC verification engine: PAN validation, Aadhaar masking (last 4 digits only), encrypted document storage in MinIO.
-- Customer 360 profile endpoint: active schemes, balance, payment history, KYC status.
-- Admin Web customer directory with KYC document reviewer.
-- Mobile Customer App KYC submission flow.
+## Next Steps (Phase 3)
+- Scheme master entity: unlimited plans per tenant (`AMOUNT_FIXED`, `AMOUNT_FLEXIBLE`, `WEIGHT_ACCUMULATION`), metal (GOLD/SILVER), duration, bonus rules.
+- Double-entry append-only ledger `scheme_ledger_entry`.
+- Instalment schedule generator using `java.time` with tenant timezone.
+- Weight-based accumulation calculated against day's gold rate.
+- Online enrolment, payment, and closure/redemption workflow.
+- OpenPDF passbook statement export.

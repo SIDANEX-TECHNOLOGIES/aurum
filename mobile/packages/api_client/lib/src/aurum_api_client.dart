@@ -134,4 +134,68 @@ class AurumApiClient {
       return false;
     }
   }
+
+  /// Customer Search with fuzzy matching
+  Future<Map<String, dynamic>> searchCustomers({String? query, int page = 0, int size = 20}) async {
+    final response = await dio.get(
+      '/customers',
+      queryParameters: {
+        if (query != null && query.isNotEmpty) 'query': query,
+        'page': page,
+        'size': size,
+      },
+    );
+    return response.data as Map<String, dynamic>;
+  }
+
+  /// Create Customer (Staff / Counter registration)
+  Future<Map<String, dynamic>> createCustomer(Map<String, dynamic> customerData) async {
+    final response = await dio.post('/customers', data: customerData);
+    return response.data as Map<String, dynamic>;
+  }
+
+  /// Get Customer 360 profile
+  Future<Map<String, dynamic>> getCustomer360(String customerId) async {
+    final response = await dio.get('/customers/$customerId/360');
+    return response.data as Map<String, dynamic>;
+  }
+
+  /// Submit Customer KYC
+  Future<Map<String, dynamic>> submitKyc({
+    required String customerId,
+    String? panNumber,
+    String? aadhaarNumber,
+    String? panDocUrl,
+    String? photoUrl,
+  }) async {
+    final response = await dio.post(
+      '/customers/$customerId/kyc',
+      data: {
+        if (panNumber != null) 'panNumber': panNumber,
+        if (aadhaarNumber != null) 'aadhaarNumber': aadhaarNumber,
+        if (panDocUrl != null) 'panDocumentUrl': panDocUrl,
+        if (photoUrl != null) 'photoUrl': photoUrl,
+      },
+    );
+    return response.data as Map<String, dynamic>;
+  }
+
+  /// Customer self-service: submit KYC from mobile app
+  Future<Map<String, dynamic>> submitMyKyc({
+    String? panNumber,
+    String? aadhaarNumber,
+    String? panDocUrl,
+    String? photoUrl,
+  }) async {
+    final response = await dio.post(
+      '/customers/me/kyc',
+      data: {
+        if (panNumber != null) 'panNumber': panNumber,
+        if (aadhaarNumber != null) 'aadhaarNumber': aadhaarNumber,
+        if (panDocUrl != null) 'panDocumentUrl': panDocUrl,
+        if (photoUrl != null) 'photoUrl': photoUrl,
+      },
+    );
+    return response.data as Map<String, dynamic>;
+  }
 }
