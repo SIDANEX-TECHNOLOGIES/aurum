@@ -20,6 +20,8 @@ public interface SchemeEnrolmentRepository extends JpaRepository<SchemeEnrolment
 
     List<SchemeEnrolment> findByTenantIdAndCustomerIdOrderByCreatedAtDesc(UUID tenantId, UUID customerId);
 
+    List<SchemeEnrolment> findByTenantId(UUID tenantId);
+
     Page<SchemeEnrolment> findByTenantId(UUID tenantId, Pageable pageable);
 
     Page<SchemeEnrolment> findByTenantIdAndStatus(UUID tenantId, String status, Pageable pageable);

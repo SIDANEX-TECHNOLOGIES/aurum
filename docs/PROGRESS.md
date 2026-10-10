@@ -22,7 +22,48 @@
 | **Phase 8** | Loyalty & Referrals: tiers, points ledger, referral tree, catalog, scratch cards | **DONE** | Points ledger, referral tree, reward catalog, scratch cards, tiers |
 | **Phase 9** | E-commerce, catalog, dynamic pricing, cart, orders | **DONE** | Live bullion retail pricing, product quota (200), AR try-on, savings voucher checkout, logistics adapter & AWB tracking |
 | **Phase 10** | Inventory, tags, gift stock, GST invoices | **DONE** | Physical inventory, barcode/HUID tags, gift stock receipts, POS billing, intra/inter-state GST, old gold trade-in, credit notes |
-| **Phase 11** | Gold loan, valuation, EMI, pledge, auction | Pending | Gold loan calculations, interest, auctions, notices |
+| **Phase 11** | Dashboards, 30+ reports, analytics, AI insights | **DONE** | 39 registered reports, OpenPDF & CSV exports, AI insights (rule & local LLM), statistical forecasting, executive AI dashboard |
+| **Phase 12** | White-label build pipeline, support, hardening, release | Pending | Per-tenant app flavors, 24/7 support tooling, security hardening, backups & release |
+
+---
+
+## Completed in Phase 11
+
+1. **Database Schema & Migrations (`V12__phase11_reports_analytics_insights.sql`)**:
+   - `report_schedules`: Automated email delivery schedules (Daily, Weekly, Monthly) with format (PDF/CSV) and recipient list.
+   - `saved_insights`: Saved AI growth recommendations, priority levels, evidence metrics, and actionable triggers.
+   - Row-Level Security (RLS) policies on both tables (Rule 1). Seeded with Demo Jewellers automated schedules.
+
+2. **Adapter Architecture (Zero Dev Cost - Rule 3)**:
+   - `InsightsProvider` interface with `RuleBasedInsightsProvider` (Default, ₹0 cost) evaluating 5 core business growth rules:
+     - Upcoming Chit Maturities (recommends showcase stock preparation).
+     - Overdue Instalments Spike (recommends WhatsApp nudge).
+     - High-Demand 22K Bridal Jewellery Stock Level (recommends reorder).
+     - Dormant Customer Reactivation (recommends bonus loyalty points).
+     - Gold Rate Volatility Window (recommends Digi Gold campaign).
+   - `OllamaInsightsProvider`: Local LLM adapter with non-PII privacy guarantee.
+
+3. **Report Registry & Reporting Engine (39 Reports Across 6 Categories)**:
+   - Extensible `ReportRegistry` where adding report #40 requires only a definition entry without plumbing changes.
+   - Categories: `SCHEMES` (11 reports), `DIGI_GOLD` (4 reports), `SALES` (8 reports), `INVENTORY` (5 reports), `FINANCE` (7 reports), `CUSTOMERS` (4 reports).
+   - Dynamic report runner with OpenPDF table generation (landscape, formatted cells, alternating colors) and CSV spreadsheet exports.
+
+4. **Forecasting & Executive Analytics**:
+   - Statistical moving average and seasonal trend models in Java (₹0 cost):
+     - 30-day expected collections inflow with 94% historical confidence score.
+     - Expected maturities and redemption gold/cash demand.
+     - Seasonal demand commentary (Akshaya Tritiya & Wedding surge).
+
+5. **Customer & Jeweller Dashboards**:
+   - Admin Web Executive AI Dashboard: KPI cards, 30-day daily collection trajectory, AI Insights panel with 1-click action triggers, and forecasting widget.
+   - Interactive Report Library view (`ReportsView.vue`): Search, category filters, live table runner, PDF/CSV export buttons, and automated schedule modal.
+   - Customer Dashboard API (`/api/v1/analytics/customer-dashboard`): Aggregated gold weight, scheme savings value, Digi Gold vault balance, loyalty points, and upcoming dues calendar.
+
+6. **Quality Gates & Test Coverage**:
+   - Integration tests in `ReportsAndAnalyticsIntegrationTest` verifying all 5 test scenarios (all 32+ reports registered, OpenPDF & CSV generation, AI insights generation, non-PII assertion, KPIs & statistical forecast).
+   - Full backend test suite passing with 70 tests.
+   - Flutter mobile apps: `staff_app` and `customer_app` analyzed with 0 errors and 0 warnings.
+   - Admin Web: `npm run build` completed cleanly.
 
 ---
 

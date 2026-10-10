@@ -160,7 +160,8 @@ import {
   ShoppingBag,
   Package,
   ScanBarcode,
-  Receipt
+  Receipt,
+  FileBarChart
 } from 'lucide-vue-next'
 
 const router = useRouter()
@@ -170,7 +171,8 @@ const tenantStore = useTenantStore()
 const authStore = useAuthStore()
 
 const allNavItems = [
-  { path: '/', label: 'Dashboard', icon: LayoutDashboard, roles: ['*'] },
+  { path: '/', label: 'Executive AI Dashboard', icon: LayoutDashboard, roles: ['*'] },
+  { path: '/reports', label: '32+ Reports & Analytics', icon: FileBarChart, roles: ['*'] },
   { path: '/invoices', label: 'POS Billing & GST', icon: Receipt, roles: ['*'] },
   { path: '/inventory', label: 'Physical Inventory', icon: ScanBarcode, roles: ['*'] },
   { path: '/gifts', label: 'Gift Stock', icon: Gift, roles: ['*'] },

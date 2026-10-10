@@ -215,6 +215,8 @@ public class CatalogAndOrderIntegrationTest {
 
         Product product = productRepository.findByTenantIdAndSku(tenantId, "SKU-NECK-001")
                 .orElseThrow();
+        product.setStockQuantity(10);
+        product = productRepository.save(product);
 
         OrderDto order = orderService.createOrder(
                 tenantId,
@@ -251,6 +253,8 @@ public class CatalogAndOrderIntegrationTest {
 
         Product product = productRepository.findByTenantIdAndSku(tenantId, "SKU-EARR-003")
                 .orElseThrow();
+        product.setStockQuantity(10);
+        product = productRepository.save(product);
 
         OrderDto order = orderService.createOrder(
                 tenantId,

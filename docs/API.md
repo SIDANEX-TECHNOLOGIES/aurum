@@ -889,6 +889,70 @@ Issues a credit note for customer return, exchange, or billing adjustment:
 }
 ```
 
+---
+
+## 12. Executive Analytics, AI Insights & 32+ Report Library (Phase 11)
+
+### `GET /api/v1/analytics/dashboard/kpis`
+Fetches executive metrics: today/MTD/YTD collections, active chit enrolments, new enrolments, showroom retail sales, online orders, Digi gold/silver volume, overdue amount, scheme liability, and cash position.
+
+### `GET /api/v1/analytics/dashboard/trends`
+Returns 30-day chronological daily collection trends, metal sales distribution (22K, 24K, Silver, Platinum), and payment mode split (UPI, Cash, Card, Net Banking, Vouchers).
+
+### `GET /api/v1/analytics/dashboard/forecast`
+Statistical 30-day forecasting: expected collection inflow with confidence score (94%), expected chit maturities count, maturity gold demand (grams), maturity cash demand, and seasonal demand commentary.
+
+### `GET /api/v1/analytics/dashboard/insights`
+Returns actionable AI growth recommendations from `InsightsProvider` (Rule-Based ₹0 cost or optional Ollama local LLM with strict non-PII guarantee):
+```json
+[
+  {
+    "id": "INSIGHT-MATURITY-...",
+    "category": "SCHEMES",
+    "title": "Upcoming Savings Scheme Maturities",
+    "description": "6 savings schemes mature within the next 30 days. Estimated redemption demand is ₹6.6 Lakhs. Prepare showcase inventory.",
+    "evidenceMetrics": {
+      "maturingCount": 6,
+      "windowDays": 30,
+      "estimatedCashDemandPaise": 66000000
+    },
+    "priority": "HIGH",
+    "actionType": "PREPARE_STOCK",
+    "actionPayload": {
+      "targetMetal": "GOLD",
+      "recommendedWeightGrams": 75.0,
+      "targetRoute": "/inventory"
+    }
+  }
+]
+```
+
+### `GET /api/v1/analytics/customer-dashboard`
+Returns customer 360° financial overview: total gold accumulated across schemes and Digi Gold, total savings balance, Digi Gold/Silver vault grams and valuation, loyalty points, active orders, and upcoming dues calendar.
+
+### `GET /api/v1/reports`
+Lists all 39 registered reports with titles, categories (`SCHEMES`, `DIGI_GOLD`, `SALES`, `INVENTORY`, `FINANCE`, `CUSTOMERS`), column definitions, and descriptions.
+
+### `POST /api/v1/reports/{code}/run`
+Executes report query with optional date range, branch, and status filters:
+```json
+{
+  "startDate": "2026-09-01",
+  "endDate": "2026-10-11",
+  "status": "ACTIVE"
+}
+```
+
+### `GET /api/v1/reports/{code}/export/pdf`
+Generates and downloads an OpenPDF report document with company header, table layout, alternating row styles, and formatted currencies/weights.
+
+### `GET /api/v1/reports/{code}/export/csv`
+Downloads comma-separated values (CSV) export for spreadsheet analysis.
+
+### `GET /api/v1/reports/schedules` & `POST /api/v1/reports/schedules`
+Manages automated daily, weekly, or monthly report delivery via email.
+
+
 
 
 

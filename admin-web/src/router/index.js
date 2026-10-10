@@ -25,6 +25,7 @@ import OrdersAdminView from '../views/OrdersAdminView.vue'
 import InventoryAdminView from '../views/InventoryAdminView.vue'
 import InvoicingAdminView from '../views/InvoicingAdminView.vue'
 import GiftsAdminView from '../views/GiftsAdminView.vue'
+import ReportsView from '../views/ReportsView.vue'
 import { useAuthStore } from '../stores/auth'
 
 const routes = [
@@ -152,6 +153,12 @@ const routes = [
         name: 'gifts',
         component: GiftsAdminView,
         meta: { title: 'Gift Stock & Promotions', breadcrumbs: ['Home', 'Inventory', 'Gifts'] }
+      },
+      {
+        path: 'reports',
+        name: 'reports',
+        component: ReportsView,
+        meta: { title: '32+ Reports & Analytics', breadcrumbs: ['Home', 'Analytics', 'Reports'] }
       },
       {
         path: 'staff',

@@ -138,7 +138,7 @@ public class InventoryAndInvoiceIntegrationTest {
     @DisplayName("1. Physical Inventory & Tag Scanner: Create tagged item with HUID, scan and check movements")
     void testStockItemCreationAndScan() {
         String tagNo = "TAG-TEST-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase();
-        String huid = "HUID" + (10 + (int)(Math.random() * 89));
+        String huid = "HU" + UUID.randomUUID().toString().substring(0, 4).toUpperCase();
 
         StockItemDto created = inventoryService.createStockItem(
                 tenantId,

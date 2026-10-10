@@ -15,6 +15,7 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
     Optional<Order> findByTenantIdAndId(UUID tenantId, UUID id);
     Optional<Order> findByTenantIdAndOrderNumber(UUID tenantId, String orderNumber);
     List<Order> findByTenantIdAndCustomerIdOrderByCreatedAtDesc(UUID tenantId, UUID customerId);
+    List<Order> findByTenantId(UUID tenantId);
     Page<Order> findByTenantIdOrderByCreatedAtDesc(UUID tenantId, Pageable pageable);
     Page<Order> findByTenantIdAndStatusOrderByCreatedAtDesc(UUID tenantId, String status, Pageable pageable);
     long countByTenantId(UUID tenantId);

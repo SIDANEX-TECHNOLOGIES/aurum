@@ -17,6 +17,8 @@ public interface StockItemRepository extends JpaRepository<StockItem, UUID> {
 
     Optional<StockItem> findByTenantIdAndHuid(UUID tenantId, String huid);
 
+    List<StockItem> findByTenantId(UUID tenantId);
+
     Page<StockItem> findByTenantId(UUID tenantId, Pageable pageable);
 
     Page<StockItem> findByTenantIdAndStatus(UUID tenantId, String status, Pageable pageable);
