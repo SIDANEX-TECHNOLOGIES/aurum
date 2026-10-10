@@ -41,6 +41,9 @@ public class SchemeService {
     private final CustomerTimelineEventRepository timelineRepository;
     private final SchemeScheduleGenerator scheduleGenerator;
     private final AuditService auditService;
+    private final com.aurum.loyalty.service.LoyaltyService loyaltyService;
+    private final com.aurum.loyalty.service.ReferralService referralService;
+    private final com.aurum.loyalty.service.ScratchCardService scratchCardService;
 
     private final SecureRandom secureRandom = new SecureRandom();
 
@@ -296,6 +299,32 @@ public class SchemeService {
                 "{\"instalmentNumber\":" + req.getInstalmentNumber() + ",\"amountPaise\":" + req.getAmountPaise() + "}",
                 null
         );
+
+        // Loyalty, Referrals & Gamified Scratch Card Hooks
+        try {
+            long ptsToAward = Math.max(10L, req.getAmountPaise() / 10000L); // 1 pt per ₹100
+            loyaltyService.awardPoints(
+                    tenantId,
+                    customer.getId(),
+                    ptsToAward,
+                    "EARN",
+                    "SCHEME_INSTALMENT",
+                    enrolment.getEnrolmentNumber(),
+                    "Instalment #" + req.getInstalmentNumber() + " payment reward",
+                    null,
+                    actorId
+            );
+            referralService.qualifyReferral(tenantId, customer.getId());
+            scratchCardService.issueScratchCard(
+                    tenantId,
+                    customer.getId(),
+                    "TIMELY_INSTALMENT",
+                    "Chit Instalment #" + req.getInstalmentNumber() + " Lucky Card",
+                    25L, 100L, 30
+            );
+        } catch (Exception ex) {
+            log.warn("Loyalty hooks failed for customer {}: {}", customer.getId(), ex.getMessage());
+        }
 
         return getChitLedgerReport(enrolmentId);
     }

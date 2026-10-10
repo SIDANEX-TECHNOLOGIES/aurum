@@ -570,6 +570,80 @@ Marks an in-app notification as read.
 ### `GET /api/v1/notifications/logs`
 Audit log of all dispatched messages with delivery status (`SENT`, `DELIVERED`, `SUPPRESSED_OPT_OUT`, `FAILED`) and provider reference.
 
+---
+
+## 8. Loyalty, Rewards & Referrals API (`/api/v1/loyalty`)
+
+### `GET /api/v1/loyalty/tiers`
+Lists all active loyalty tiers configured for the tenant with minimum points thresholds and multipliers.
+
+### `POST /api/v1/loyalty/tiers`
+Creates or updates a loyalty tier:
+```json
+{
+  "tierCode": "GOLD",
+  "tierName": "Gold Sovereign",
+  "minPointsRequired": 5000,
+  "pointsMultiplier": 1.50,
+  "perksDescription": "1.5x Points, 10% making charge discount on gold",
+  "badgeColor": "#FFD700",
+  "displayOrder": 3
+}
+```
+
+### `GET /api/v1/loyalty/accounts/{customerId}`
+Retrieves customer's loyalty profile, current tier, points balance, points needed for next tier, and count of unscratched cards.
+
+### `GET /api/v1/loyalty/accounts/{customerId}/ledger`
+Paginated immutable points ledger statement (`page`, `size`) with balance before/after, entry type, and source references.
+
+### `POST /api/v1/loyalty/points/adjust`
+Staff manual courtesy points adjustment:
+```json
+{
+  "customerId": "8a09b21a-45c2-...",
+  "points": 100,
+  "description": "Courtesy loyalty bonus for anniversary visit"
+}
+```
+
+### `GET /api/v1/loyalty/catalog`
+Lists active redeemable reward catalog items (`pointsCost`, category, discount value).
+
+### `POST /api/v1/loyalty/catalog`
+Creates a new reward catalog item (e.g. ₹250 chit waiver voucher, silver coin).
+
+### `POST /api/v1/loyalty/rewards/redeem?customerId={customerId}`
+Redeems customer loyalty points for a voucher:
+```json
+{
+  "rewardCatalogId": "d345e678-..."
+}
+```
+Returns generated voucher with code (e.g. `REW-4819-2041`) and discount value.
+
+### `GET /api/v1/loyalty/vouchers/{customerId}`
+Lists all claimed vouchers belonging to customer (`ACTIVE`, `REDEEMED`, `EXPIRED`).
+
+### `POST /api/v1/loyalty/vouchers/consume`
+Cashier counter action consuming a voucher against a store bill:
+```json
+{
+  "voucherCode": "REW-4819-2041",
+  "billReference": "BILL-INV-2026-10492"
+}
+```
+
+### `GET /api/v1/loyalty/referrals/{customerId}`
+Customer referral scorecard: referral code, total friends invited, qualified count, bonus points earned, and list of referees.
+
+### `GET /api/v1/loyalty/scratch-cards/{customerId}`
+Lists customer's digital scratch cards. Reward points are hidden (`0`) until scratched.
+
+### `POST /api/v1/loyalty/scratch-cards/{cardId}/scratch?customerId={customerId}`
+Interactive scratch card action: reveals reward points and credits them immediately to customer's loyalty wallet.
+
+
 
 
 

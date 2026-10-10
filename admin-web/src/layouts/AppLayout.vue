@@ -155,7 +155,8 @@ import {
   TrendingUp,
   Coins,
   Banknote,
-  BellRing
+  BellRing,
+  Award
 } from 'lucide-vue-next'
 
 const router = useRouter()
@@ -176,6 +177,7 @@ const allNavItems = [
   { path: '/digigold', label: 'Digi Gold Vault', icon: Coins, roles: ['*'] },
   { path: '/agent-handovers', label: 'Field Collections', icon: Banknote, roles: ['*'] },
   { path: '/notifications', label: 'Campaigns & Alerts', icon: BellRing, roles: ['*'] },
+  { path: '/loyalty', label: 'Loyalty & Rewards', icon: Award, roles: ['*'] },
   { path: '/staff', label: 'Staff Directory', icon: Users, roles: ['OWNER', 'BRANCH_MANAGER'] },
   { path: '/branches', label: 'Branches', icon: Building2, roles: ['OWNER'] },
   { path: '/roles', label: 'Roles & RBAC', icon: ShieldCheck, roles: ['OWNER'] },

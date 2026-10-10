@@ -8,6 +8,7 @@ import com.aurum.customer.domain.CustomerTimelineEvent;
 import com.aurum.customer.repo.CustomerKycRepository;
 import com.aurum.customer.repo.CustomerRepository;
 import com.aurum.customer.repo.CustomerTimelineEventRepository;
+import com.aurum.loyalty.service.ReferralService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -32,6 +33,8 @@ public class CustomerService {
     private final CustomerTimelineEventRepository timelineRepository;
     private final KycService kycService;
     private final AuditService auditService;
+    private final ReferralService referralService;
+    private final com.aurum.loyalty.service.LoyaltyService loyaltyService;
 
     private final SecureRandom secureRandom = new SecureRandom();
 
@@ -90,6 +93,15 @@ public class CustomerService {
                 .build();
 
         Customer saved = customerRepository.save(customer);
+
+        // 3.5 Register Referral if referred_by_code is supplied
+        if (req.getReferredByCode() != null && !req.getReferredByCode().isBlank()) {
+            try {
+                referralService.registerReferral(tenantId, saved, req.getReferredByCode());
+            } catch (Exception e) {
+                log.warn("Failed to register referral for customer {}: {}", saved.getId(), e.getMessage());
+            }
+        }
 
         // 4. Record Timeline Event
         timelineRepository.save(CustomerTimelineEvent.builder()
@@ -252,6 +264,11 @@ public class CustomerService {
                 .map(this::mapTimelineToResponse)
                 .toList();
 
+        int loyaltyPts = 0;
+        try {
+            loyaltyPts = (int) loyaltyService.getAccountSummary(tenantId, customerId).getTotalPointsBalance().longValue();
+        } catch (Exception ignored) {}
+
         return Customer360Response.builder()
                 .customer(mapToResponse(customer, kycResponse != null ? kycResponse.getKycStatus() : "NOT_SUBMITTED"))
                 .kyc(kycResponse)
@@ -260,7 +277,7 @@ public class CustomerService {
                 .totalInvestedPaise(0L) // Aggregated in Phase 3 & 4
                 .goldWeightAccumulatedGrams(BigDecimal.ZERO)
                 .digiGoldBalanceGrams(BigDecimal.ZERO) // Aggregated in Phase 5
-                .loyaltyPoints(0) // Aggregated in Phase 8
+                .loyaltyPoints(loyaltyPts)
                 .build();
     }
 

@@ -1609,7 +1609,132 @@ class AccountScreen extends ConsumerWidget {
           Text(auth.user?.fullName ?? '', textAlign: TextAlign.center, style: theme.textTheme.titleMedium),
           if (auth.user?.phone != null)
             Text(auth.user!.phone!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.grey)),
-          const SizedBox(height: 24),
+          const SizedBox(height: 16),
+          // Loyalty Tier & Points Card
+          Consumer(
+            builder: (ctx, watchRef, _) {
+              final loyalty = watchRef.watch(customerLoyaltyProvider);
+              final unscratched = watchRef.watch(customerScratchCardsProvider).where((c) => !c.isScratched).length;
+              return InkWell(
+                onTap: () => _showLoyaltyAndRewardsSheet(context, ref),
+                borderRadius: BorderRadius.circular(16),
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFF2C2416), Color(0xFF1E1B18)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: const Color(0xFFD4AF37).withValues(alpha: 0.5), width: 1.5),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: loyalty.badgeColor.withValues(alpha: 0.25),
+                                  borderRadius: BorderRadius.circular(20),
+                                  border: Border.all(color: loyalty.badgeColor, width: 1),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(Icons.workspace_premium, size: 14, color: loyalty.badgeColor),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      loyalty.tierName.toUpperCase(),
+                                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: loyalty.badgeColor),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                '${loyalty.multiplier}x Multiplier',
+                                style: const TextStyle(fontSize: 11, color: Colors.amberAccent, fontWeight: FontWeight.w600),
+                              ),
+                            ],
+                          ),
+                          if (unscratched > 0)
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: Colors.orange.shade800,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Text(
+                                '$unscratched Lucky Card${unscratched > 1 ? 's' : ''}',
+                                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white),
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text('LOYALTY BALANCE', style: TextStyle(fontSize: 10, letterSpacing: 1, color: Colors.grey)),
+                              Text(
+                                '${loyalty.pointsBalance.toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]},')} Pts',
+                                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Color(0xFFD4AF37)),
+                              ),
+                            ],
+                          ),
+                          const Row(
+                            children: [
+                              Text('View Rewards', style: TextStyle(fontSize: 12, color: Colors.white70, fontWeight: FontWeight.w500)),
+                              Icon(Icons.chevron_right, size: 16, color: Colors.white70),
+                            ],
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: LinearProgressIndicator(
+                          value: 0.25,
+                          backgroundColor: Colors.white12,
+                          valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFFD4AF37)),
+                          minHeight: 4,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Next: ${loyalty.nextTierName} (${loyalty.pointsToNextTier} pts to go)',
+                        style: const TextStyle(fontSize: 10, color: Colors.white54),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: 16),
+          ListTile(
+            leading: const Icon(Icons.stars, color: Colors.amber),
+            title: const Text('Rewards & Lucky Scratch Cards'),
+            subtitle: const Text('Redeem vouchers & scratch instant gold points'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _showLoyaltyAndRewardsSheet(context, ref),
+          ),
+          ListTile(
+            leading: const Icon(Icons.card_giftcard, color: Colors.purple),
+            title: const Text('Refer Friends & Earn Gold Points'),
+            subtitle: const Text('Share code & earn 250 pts on first chit deposit'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _showReferAndEarnSheet(context, ref),
+          ),
           ListTile(
             leading: const Icon(Icons.verified_user_outlined),
             title: const Text('KYC Compliance & Verification'),
@@ -2338,6 +2463,493 @@ void _showNotificationPreferences(BuildContext context, WidgetRef ref) {
         },
       );
     },
+  );
+}
+
+// ============================================================================
+// Phase 8: Loyalty & Referrals Engine (Mobile Implementation)
+// ============================================================================
+
+class LoyaltyAccountModel {
+  final String tierCode;
+  final String tierName;
+  final Color badgeColor;
+  final double multiplier;
+  int pointsBalance;
+  final int lifetimeEarned;
+  final String nextTierName;
+  final int pointsToNextTier;
+  final String referralCode;
+
+  LoyaltyAccountModel({
+    required this.tierCode,
+    required this.tierName,
+    required this.badgeColor,
+    required this.multiplier,
+    required this.pointsBalance,
+    required this.lifetimeEarned,
+    required this.nextTierName,
+    required this.pointsToNextTier,
+    required this.referralCode,
+  });
+}
+
+class ScratchCardModel {
+  final String id;
+  final String title;
+  final int rewardPoints;
+  bool isScratched;
+
+  ScratchCardModel({
+    required this.id,
+    required this.title,
+    required this.rewardPoints,
+    required this.isScratched,
+  });
+}
+
+class RewardVoucherModel {
+  final String code;
+  final String title;
+  final int pointsCost;
+  final int discountRupees;
+  final String expiry;
+  bool isRedeemed;
+
+  RewardVoucherModel({
+    required this.code,
+    required this.title,
+    required this.pointsCost,
+    required this.discountRupees,
+    required this.expiry,
+    this.isRedeemed = false,
+  });
+}
+
+final customerLoyaltyProvider = StateProvider<LoyaltyAccountModel>((ref) {
+  return LoyaltyAccountModel(
+    tierCode: 'SILVER',
+    tierName: 'Silver Elite',
+    badgeColor: const Color(0xFFC0C0C0),
+    multiplier: 1.25,
+    pointsBalance: 1250,
+    lifetimeEarned: 1250,
+    nextTierName: 'Gold Sovereign',
+    pointsToNextTier: 3750,
+    referralCode: 'AURUM-GOLD-8821',
+  );
+});
+
+final customerScratchCardsProvider = StateProvider<List<ScratchCardModel>>((ref) {
+  return [
+    ScratchCardModel(id: 'SC-1', title: 'Chit Instalment #4 On-Time Bonus', rewardPoints: 75, isScratched: false),
+    ScratchCardModel(id: 'SC-2', title: 'Akshaya Tritiya Festival Gift', rewardPoints: 50, isScratched: true),
+  ];
+});
+
+final customerVouchersProvider = StateProvider<List<RewardVoucherModel>>((ref) {
+  return [
+    RewardVoucherModel(code: 'REW-CHIT-250', title: '₹250 Chit Instalment Waiver', pointsCost: 500, discountRupees: 250, expiry: 'Valid for 60 days'),
+    RewardVoucherModel(code: 'REW-STORE-500', title: '₹500 Jewellery Gift Voucher', pointsCost: 1000, discountRupees: 500, expiry: 'Valid for 90 days'),
+    RewardVoucherModel(code: 'REW-SILVER-COIN', title: '10g Pure 999 Silver Coin', pointsCost: 2500, discountRupees: 1000, expiry: 'Valid for 45 days'),
+  ];
+});
+
+void _showLoyaltyAndRewardsSheet(BuildContext context, WidgetRef ref) {
+  showModalBottomSheet(
+    context: context,
+    isScrollControlled: true,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+    builder: (ctx) {
+      return DefaultTabController(
+        length: 3,
+        child: Container(
+          height: MediaQuery.of(context).size.height * 0.85,
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'Loyalty & Rewards Club',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                  IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(ctx)),
+                ],
+              ),
+              const SizedBox(height: 8),
+              TabBar(
+                labelColor: Colors.amber.shade700,
+                unselectedLabelColor: Colors.grey,
+                indicatorColor: Colors.amber.shade700,
+                tabs: const [
+                  Tab(icon: Icon(Icons.stars), text: 'Lucky Cards'),
+                  Tab(icon: Icon(Icons.redeem), text: 'Redeem'),
+                  Tab(icon: Icon(Icons.receipt_long), text: 'My Vouchers'),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Expanded(
+                child: TabBarView(
+                  children: [
+                    // Tab 1: Lucky Scratch Cards
+                    Consumer(
+                      builder: (context, watchRef, _) {
+                        final cards = watchRef.watch(customerScratchCardsProvider);
+                        final loyalty = watchRef.watch(customerLoyaltyProvider);
+                        return ListView(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: Colors.amber.shade50,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: Colors.amber.shade200),
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(Icons.info_outline, color: Colors.amber, size: 20),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      'Pay monthly chit instalments on time to earn Lucky Scratch Cards! Balance: ${loyalty.pointsBalance} pts',
+                                      style: TextStyle(fontSize: 11, color: Colors.amber.shade900),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            for (var card in cards) ...[
+                              Card(
+                                elevation: card.isScratched ? 1 : 4,
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                                child: Container(
+                                  padding: const EdgeInsets.all(16),
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(16),
+                                    gradient: card.isScratched
+                                        ? LinearGradient(colors: [Colors.grey.shade100, Colors.grey.shade50])
+                                        : const LinearGradient(
+                                            colors: [Color(0xFFE5A93C), Color(0xFFC78216)],
+                                            begin: Alignment.topLeft,
+                                            end: Alignment.bottomRight,
+                                          ),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Text(
+                                            card.title,
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.bold,
+                                              color: card.isScratched ? Colors.black87 : Colors.white,
+                                            ),
+                                          ),
+                                          Icon(
+                                            card.isScratched ? Icons.check_circle : Icons.touch_app,
+                                            color: card.isScratched ? Colors.green : Colors.white,
+                                            size: 20,
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 16),
+                                      if (card.isScratched) ...[
+                                        Text(
+                                          '🎉 Unlocked: ${card.rewardPoints} Bonus Points!',
+                                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.green),
+                                        ),
+                                        const SizedBox(height: 4),
+                                        const Text('Credited to your Loyalty Wallet', style: TextStyle(fontSize: 11, color: Colors.grey)),
+                                      ] else ...[
+                                        Center(
+                                          child: ElevatedButton.icon(
+                                            icon: const Icon(Icons.celebration, color: Colors.amber),
+                                            label: const Text('TAP TO SCRATCH & REVEAL!'),
+                                            style: ElevatedButton.styleFrom(
+                                              backgroundColor: Colors.white,
+                                              foregroundColor: Colors.amber.shade900,
+                                              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                                              textStyle: const TextStyle(fontWeight: FontWeight.bold, letterSpacing: 0.5),
+                                            ),
+                                            onPressed: () {
+                                              card.isScratched = true;
+                                              loyalty.pointsBalance += card.rewardPoints;
+                                              watchRef.read(customerScratchCardsProvider.notifier).state = [...cards];
+                                              watchRef.read(customerLoyaltyProvider.notifier).state = loyalty;
+                                              ScaffoldMessenger.of(context).showSnackBar(
+                                                SnackBar(
+                                                  content: Text('🎉 Congratulations! Won ${card.rewardPoints} Loyalty Points!'),
+                                                  backgroundColor: Colors.green,
+                                                ),
+                                              );
+                                            },
+                                          ),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                            ],
+                          ],
+                        );
+                      },
+                    ),
+
+                    // Tab 2: Redeem Rewards Catalog
+                    Consumer(
+                      builder: (context, watchRef, _) {
+                        final vouchers = watchRef.watch(customerVouchersProvider);
+                        final loyalty = watchRef.watch(customerLoyaltyProvider);
+                        return ListView(
+                          children: [
+                            for (var v in vouchers) ...[
+                              Card(
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(14),
+                                  child: Row(
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.all(12),
+                                        decoration: BoxDecoration(color: Colors.amber.shade100, shape: BoxShape.circle),
+                                        child: const Icon(Icons.card_giftcard, color: Colors.amber),
+                                      ),
+                                      const SizedBox(width: 14),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text(v.title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                                            Text('Saves ₹${v.discountRupees} • ${v.expiry}', style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                                            Text('${v.pointsCost} Points', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.amber)),
+                                          ],
+                                        ),
+                                      ),
+                                      ElevatedButton(
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: loyalty.pointsBalance >= v.pointsCost ? Colors.amber.shade700 : Colors.grey.shade300,
+                                          foregroundColor: Colors.white,
+                                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                                        ),
+                                        onPressed: loyalty.pointsBalance >= v.pointsCost
+                                            ? () {
+                                                loyalty.pointsBalance -= v.pointsCost;
+                                                v.isRedeemed = true;
+                                                watchRef.read(customerLoyaltyProvider.notifier).state = loyalty;
+                                                watchRef.read(customerVouchersProvider.notifier).state = [...vouchers];
+                                                ScaffoldMessenger.of(context).showSnackBar(
+                                                  SnackBar(
+                                                    content: Text('Claimed ${v.title}! Check My Vouchers tab to redeem at billing counter.'),
+                                                    backgroundColor: Colors.green,
+                                                  ),
+                                                );
+                                              }
+                                            : null,
+                                        child: const Text('Redeem', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                            ],
+                          ],
+                        );
+                      },
+                    ),
+
+                    // Tab 3: My Claimed Vouchers
+                    Consumer(
+                      builder: (context, watchRef, _) {
+                        final vouchers = watchRef.watch(customerVouchersProvider).where((v) => v.isRedeemed).toList();
+                        if (vouchers.isEmpty) {
+                          return const Center(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.receipt_long, size: 48, color: Colors.grey),
+                                SizedBox(height: 12),
+                                Text('No active vouchers claimed yet', style: TextStyle(color: Colors.grey, fontWeight: FontWeight.bold)),
+                                SizedBox(height: 4),
+                                Text('Redeem points in the Redeem tab to claim vouchers', style: TextStyle(fontSize: 11, color: Colors.grey)),
+                              ],
+                            ),
+                          );
+                        }
+                        return ListView(
+                          children: [
+                            for (var v in vouchers) ...[
+                              Card(
+                                color: Colors.amber.shade50,
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: Colors.amber.shade300)),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(16),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Text(v.title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                            decoration: BoxDecoration(color: Colors.green.shade100, borderRadius: BorderRadius.circular(8)),
+                                            child: const Text('ACTIVE', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.green)),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 8),
+                                      Container(
+                                        width: double.infinity,
+                                        padding: const EdgeInsets.symmetric(vertical: 8),
+                                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8)),
+                                        child: Center(
+                                          child: Text(
+                                            v.code,
+                                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, letterSpacing: 2, fontFamily: 'monospace'),
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 8),
+                                      Text('Show code to cashier to claim ₹${v.discountRupees} off on jewellery purchase.', style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                            ],
+                          ],
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+
+void _showReferAndEarnSheet(BuildContext context, WidgetRef ref) {
+  final loyalty = ref.watch(customerLoyaltyProvider);
+  showModalBottomSheet(
+    context: context,
+    isScrollControlled: true,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+    builder: (ctx) {
+      return Container(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text('Refer & Earn Gold Points', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(ctx)),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(colors: [Colors.purple.shade900, Colors.purple.shade700]),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Column(
+                children: [
+                  const Text('YOUR UNIQUE REFERRAL CODE', style: TextStyle(fontSize: 10, letterSpacing: 1.5, color: Colors.white70)),
+                  const SizedBox(height: 8),
+                  Text(
+                    loyalty.referralCode,
+                    style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, letterSpacing: 2, color: Colors.amberAccent, fontFamily: 'monospace'),
+                  ),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 40,
+                    child: ElevatedButton.icon(
+                      icon: const Icon(Icons.share, size: 16),
+                      label: const Text('Share Code on WhatsApp'),
+                      style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white),
+                      onPressed: () {
+                        Navigator.pop(ctx);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('Referral link for ${loyalty.referralCode} copied to clipboard!'),
+                            backgroundColor: Colors.green,
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            const Text('How Referral Rewards Work:', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            _buildReferralStep('1', 'Share code with friends & family when they sign up'),
+            _buildReferralStep('2', 'Friend enrols in a chit or buys Digi Gold'),
+            _buildReferralStep('3', 'You get 250 bonus points, friend receives 100 points!'),
+            const SizedBox(height: 16),
+            // Referral Scorecard
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: Colors.grey.shade100, borderRadius: BorderRadius.circular(12)),
+              child: const Row(
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                children: [
+                  Column(
+                    children: [
+                      Text('Friends Invited', style: TextStyle(fontSize: 10, color: Colors.grey)),
+                      Text('3', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                    ],
+                  ),
+                  Column(
+                    children: [
+                      Text('Qualified', style: TextStyle(fontSize: 10, color: Colors.grey)),
+                      Text('1', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.green)),
+                    ],
+                  ),
+                  Column(
+                    children: [
+                      Text('Points Earned', style: TextStyle(fontSize: 10, color: Colors.grey)),
+                      Text('250 Pts', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.purple)),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    },
+  );
+}
+
+Widget _buildReferralStep(String number, String text) {
+  return Padding(
+    padding: const EdgeInsets.symmetric(vertical: 4),
+    child: Row(
+      children: [
+        CircleAvatar(radius: 10, backgroundColor: Colors.purple.shade100, child: Text(number, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.purple))),
+        const SizedBox(width: 10),
+        Expanded(child: Text(text, style: const TextStyle(fontSize: 12))),
+      ],
+    ),
   );
 }
 

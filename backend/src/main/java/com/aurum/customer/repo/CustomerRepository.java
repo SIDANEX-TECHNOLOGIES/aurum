@@ -20,6 +20,8 @@ public interface CustomerRepository extends JpaRepository<Customer, UUID> {
 
     Optional<Customer> findByTenantIdAndReferralCode(UUID tenantId, String referralCode);
 
+    Optional<Customer> findByTenantIdAndId(UUID tenantId, UUID id);
+
     long countByTenantId(UUID tenantId);
 
     java.util.List<Customer> findByTenantId(UUID tenantId);

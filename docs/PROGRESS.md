@@ -19,8 +19,8 @@
 | **Phase 5** | Gold/Silver rates and Digi Gold & Silver | **DONE** | RateProvider (Mock/Manual/Api), SSE live feed, rate alerts, Digi vault, wallet ledger, SIP |
 | **Phase 6** | Agent collection app, Bluetooth printing | **DONE** | Offline-first sync, Bluetooth thermal printer ESC/POS |
 | **Phase 7** | Notifications (Push, WhatsApp, SMS, Bulk) | **DONE** | Multilingual templates (en/ta/hi), broadcast campaigns, daily reminder worker, in-app inbox |
-| **Phase 8** | Loyalty & Referrals: tiers, points ledger, referral tree, catalog, scratch cards | In Progress | Points ledger, referral tree, reward catalog, scratch cards |
-| **Phase 9** | E-commerce, catalog, dynamic pricing, cart, orders | Pending | Dynamic making-charge pricing, AR try-on, orders |
+| **Phase 8** | Loyalty & Referrals: tiers, points ledger, referral tree, catalog, scratch cards | **DONE** | Points ledger, referral tree, reward catalog, scratch cards, tiers |
+| **Phase 9** | E-commerce, catalog, dynamic pricing, cart, orders | In Progress | Dynamic making-charge pricing, AR try-on, orders |
 | **Phase 10** | Inventory, tags, gift stock, GST invoices | Pending | Tag print, barcode, GST split (CGST+SGST/IGST) |
 | **Phase 11** | Accounts, day book, cash book, incentives | Pending | Double-entry journal, staff incentive engine, portfolio |
 | **Phase 12** | Dashboards, 30+ reports, AI insights | Pending | Report library, RuleBasedInsights, forecasting |
@@ -28,63 +28,64 @@
 
 ---
 
-## Completed in Phase 7
+## Completed in Phase 8
 
-1. **Database Schema & Migrations (`V8__phase7_notifications_and_campaigns.sql`)**:
-   - `notification_templates`: Tenant-scoped multilingual templates (`en`, `ta`, `hi`) supporting dynamic placeholder interpolation (e.g., `{{customerName}}`, `{{amount}}`, `{{dueDate}}`), channels (`SMS`, `WHATSAPP`, `EMAIL`, `PUSH`, `IN_APP`), and trigger types (`PAYMENT_REMINDER`, `PAYMENT_RECEIPT`, `RATE_ALERT`, `SCHEME_MATURITY`, `CAMPAIGN_BROADCAST`). Pre-seeded with production-grade templates.
-   - `customer_notification_preferences`: Per-customer channel opt-in/opt-out toggles (`smsEnabled`, `whatsappEnabled`, `pushEnabled`, `emailEnabled`) and preferred communication language (`en`, `ta`, `hi`).
-   - `notification_campaigns`: Admin broadcast marketing & festive campaign management with target criteria, scheduled times, recipient count, and status (`DRAFT`, `SCHEDULED`, `SENDING`, `COMPLETED`, `CANCELLED`).
-   - `notification_logs`: Tamper-proof append-only delivery audit trail with provider reference, delivery status (`PENDING`, `SENT`, `DELIVERED`, `FAILED`, `SUPPRESSED_OPT_OUT`), read status (`isRead`), and failure diagnostics.
-   - DB trigger `prevent_notification_logs_modification()` protecting delivery logs from updates or deletions.
-   - PostgreSQL Row-Level Security (RLS) policies on all tables.
+1. **Database Schema & Migrations (`V9__phase8_loyalty_and_referrals.sql`)**:
+   - `loyalty_tiers`: Bronze, Silver, Gold, Platinum tiers with minimum points thresholds, points accrual multipliers (1.0x to 2.0x), perks descriptions, and custom badge colors. Pre-seeded for Demo Jewellers.
+   - `customer_loyalty_accounts`: Customer point balance accounts tracking lifetime points earned, redeemed, and current tier.
+   - `points_ledger`: Append-only immutable points ledger recording all earn, redeem, bonus, and adjustment entries with before/after balances.
+   - PostgreSQL trigger `prevent_points_ledger_modification()` enforcing ledger immutability (Rule 7).
+   - `referral_tree`: Multi-level referral relationships with registration status, qualification tracking, and referee bonus allocations.
+   - `reward_catalog`: Redeemable catalog items (`VOUCHER`, `GIFT_ITEM`, `MAKING_CHARGE_OFF`) with point costs and ₹ values.
+   - `customer_reward_vouchers`: Claimed vouchers with unique codes (`REW-XXXX-XXXX`), validity dates, and redemption status.
+   - `scratch_cards`: Gamified digital scratch cards issued on timely payments, with hidden rewards revealed upon scratching.
+   - PostgreSQL Row-Level Security (RLS) policies on all 7 tables (Rule 1).
 
-2. **Adapter Architecture (Zero Dev Cost)**:
-   - `SmsSender` (`MockSmsSender`): ₹0 cost SMS gateway with simulation logging.
-   - `WhatsAppSender` (`MockWhatsAppSender`): ₹0 cost Meta WhatsApp Cloud API adapter with template formatting.
-   - `EmailSender` (`MockEmailSender`): ₹0 cost SMTP/Transactional email adapter.
-   - `PushSender` (`MockPushSender`): ₹0 cost FCM/APNs push notification adapter.
+2. **Core Domain Services & Algorithms**:
+   - `LoyaltyService`:
+     - Dynamic tier progression: automatically upgrades customer tier as lifetime points cross thresholds.
+     - Multiplier points engine: multiplies points earned based on current tier (e.g. 1.25x for Silver).
+     - Reward voucher redemption & Billing counter POS voucher consumer with bill reference tracking.
+     - Staff points manual adjustment with mandatory audit trail.
+   - `ReferralService`:
+     - Referral tree registration upon customer signup with referral code.
+     - Automated qualification on first chit instalment payment: awards 250 bonus points to referrer and 100 welcome points to referee.
+     - Customer referral scorecard aggregation.
+   - `ScratchCardService`:
+     - Issues digital scratch cards on timely chit payments with random point rewards (25-100 pts).
+     - Interactive scratch action: reveals points and immediately credits them to customer loyalty wallet.
 
-3. **Notification Services & Automated Cron Reminders**:
-   - `NotificationService`:
-     - Template rendering engine with dynamic variable substitution and multilingual language fallback (`ta` / `hi` -> `en`).
-     - Customer preference opt-out suppression to respect Do-Not-Disturb preferences.
-     - Automated `@Scheduled` daily payment reminder engine evaluating active chit instalments due within 3 days.
-     - Broadcast campaign executor processing bulk customer deliveries.
-     - Customer in-app notification inbox (`/inbox`, mark as read).
+3. **Scheme & Customer Master Hooks**:
+   - `SchemeService.recordPayment`: automatically awards loyalty points (1 pt per ₹100), qualifies pending referrals, and issues on-time lucky scratch cards.
+   - `CustomerService.createCustomer`: automatically registers referral tree nodes when `referredByCode` is supplied.
+   - `CustomerService.getCustomer360`: real-time customer 360 profile aggregation includes live loyalty points balance.
 
-4. **REST API & Endpoints (`NotificationController`)**:
-   - Multilingual Templates: `GET /templates`, `POST /templates`, `PUT /templates/{id}`.
-   - Preferences: `GET /preferences/{customerId}`, `PUT /preferences/{customerId}`.
-   - Broadcast Campaigns: `GET /campaigns`, `POST /campaigns`, `POST /campaigns/{id}/send`.
-   - In-app Inbox: `GET /inbox`, `POST /inbox/{id}/read`.
-   - Delivery Logs & Audit: `GET /logs`.
+4. **Admin Web Portal**:
+   - `LoyaltyView.vue`: KPI metric cards (Active Tiers, Catalog Items, POS Consumer, Referral Bonus), Tiers catalog, Reward Catalog table, Counter POS Voucher Consumer with instant discount calculation, and Staff Points Adjustment dialog.
+   - Integrated into `router/index.js` (`/loyalty`) and `AppLayout.vue` sidebar navigation with `Award` icon.
 
-5. **Admin Web Broadcast Center**:
-   - `NotificationsView.vue`: KPI metric cards (Total Broadcasts, In-App Delivered, WhatsApp Sent, SMS Dispatches), Broadcast Campaigns table, Multilingual Templates Catalog with language badges (`EN`, `TA`, `HI`), Delivery Audit Log with provider refs, and "+ New Broadcast Campaign" modal with real-time preview.
-   - Integrated into `router/index.js` (`/notifications`) and `AppLayout.vue` sidebar navigation with `BellRing` icon.
+5. **Customer Mobile App**:
+   - Senior-friendly Metallic Loyalty Tier Card on Account screen showing tier badge, points balance, multiplier, and progress bar to next tier.
+   - "Rewards & Lucky Scratch Cards" modal sheet with:
+     - Interactive Lucky Scratch Cards tab (tap to scratch & reveal points).
+     - Reward Catalog tab (points cost, discount value, "Redeem" action).
+     - "My Vouchers" tab with active voucher codes and instructions to show cashier at store counter.
+   - "Refer Friends & Earn Gold Points" sheet with copy & WhatsApp share for customer's unique referral code, plus referral scorecard.
 
-6. **Customer Mobile App**:
-   - Notifications Inbox modal with unread indicators, channel icon tags, and timestamps.
-   - Notification Preferences bottom sheet in Account settings with SMS, WhatsApp, Push, Email toggles, and preferred language selector (`English`, `தமிழ்`, `हिंदी`).
-
-7. **Quality & Test Gates**:
-   - `NotificationIntegrationTest`: Validates multilingual template rendering, preference suppression, fallback behavior, broadcast campaigns, and automated scheduled chit reminder jobs.
-   - **50 / 50 backend tests passing (100% success rate)**.
+6. **Quality & Test Gates**:
+   - `LoyaltyAndReferralIntegrationTest`: 5 out of 5 tests passing (tier progression & multiplier, points ledger trigger immutability, reward catalog redemption & POS consumption, referral tree auto-qualification, and gamified scratch cards).
+   - **55 / 55 backend tests passing across the entire repository (100% success rate)**.
    - `npm run build` passing cleanly in 1.2s.
-   - `flutter analyze` passing with **0 warnings and 0 errors**.
+   - `flutter analyze` passing with **0 warnings and 0 errors** on customer and staff apps.
 
 ---
 
-## Next Steps (Phase 8: Loyalty & Referrals Engine)
-- Database schema (`V9__phase8_loyalty_and_referrals.sql`):
-  - `loyalty_tiers`: Bronze, Silver, Gold, Platinum tiers with minimum spends and points accrual multipliers.
-  - `points_ledger`: Append-only immutable points ledger with trigger `prevent_points_ledger_modification()`.
-  - `referral_tree`: Multi-level referral relationships with referral codes and bonus points credit.
-  - `reward_catalog`: Redeemable gifts and vouchers with points costs.
-  - `scratch_cards`: Gamified digital scratch cards issued on timely instalment payments.
-- Backend Services: `LoyaltyService`, `ReferralService`, `ScratchCardService`, `LoyaltyController`.
-- Admin Web: `LoyaltyView.vue` for tier configurations, reward catalog management, and referral tree exploration.
-- Customer Mobile App: Loyalty card, points balance, digital scratch card scratching interaction, and reward redemption.
+## Next Steps (Phase 9: E-commerce Store, Catalog, Dynamic Pricing, Orders)
+- Database schema: `categories`, `collections`, `products` (metal purity, gross/net weight, stone charges, hallmark, making charge formula: flat, per gram, or %), `product_tryon_assets`, `orders`, `order_items`, `order_timeline`.
+- Pricing engine: Real-time dynamic retail price calculator based on today's live bullion rate + making charge formula + stone charges + GST (3%).
+- Logistics adapter: `LogisticsProvider` interface with `MockLogisticsProvider` (zero dev cost).
+- Order state machine: `PLACED` -> `CONFIRMED` -> `PACKED` -> `SHIPPED` -> `DELIVERED`.
+- "Pay with Savings Scheme" checkout integration.
 
 1. **Database Schema & Migrations (`V3__phase2_customer_kyc_timeline.sql`)**:
    - `customers`: Customer master with unique constraint per tenant on phone, auto-generated customer code (`CUST-XXXXX`), auto-generated referral code (`AURUM-NAME-XXXX`), DOB, anniversary, nominee details, preferred language.

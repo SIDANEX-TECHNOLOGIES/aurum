@@ -19,6 +19,7 @@ import RatesView from '../views/RatesView.vue'
 import DigiGoldAdminView from '../views/DigiGoldAdminView.vue'
 import AgentHandoversView from '../views/AgentHandoversView.vue'
 import NotificationsView from '../views/NotificationsView.vue'
+import LoyaltyView from '../views/LoyaltyView.vue'
 import { useAuthStore } from '../stores/auth'
 
 const routes = [
@@ -110,6 +111,12 @@ const routes = [
         name: 'notifications',
         component: NotificationsView,
         meta: { title: 'Omnichannel Notifications', breadcrumbs: ['Home', 'Broadcasts & Campaigns'] }
+      },
+      {
+        path: 'loyalty',
+        name: 'loyalty',
+        component: LoyaltyView,
+        meta: { title: 'Loyalty & Rewards', breadcrumbs: ['Home', 'Loyalty & Rewards'] }
       },
       {
         path: 'staff',
