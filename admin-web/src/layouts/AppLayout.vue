@@ -153,7 +153,8 @@ import {
   Gift,
   CreditCard,
   TrendingUp,
-  Coins
+  Coins,
+  Banknote
 } from 'lucide-vue-next'
 
 const router = useRouter()
@@ -172,6 +173,7 @@ const allNavItems = [
   { path: '/payments', label: 'Payments & Receipts', icon: CreditCard, roles: ['*'] },
   { path: '/rates', label: 'Bullion Rates', icon: TrendingUp, roles: ['*'] },
   { path: '/digigold', label: 'Digi Gold Vault', icon: Coins, roles: ['*'] },
+  { path: '/agent-handovers', label: 'Field Collections', icon: Banknote, roles: ['*'] },
   { path: '/staff', label: 'Staff Directory', icon: Users, roles: ['OWNER', 'BRANCH_MANAGER'] },
   { path: '/branches', label: 'Branches', icon: Building2, roles: ['OWNER'] },
   { path: '/roles', label: 'Roles & RBAC', icon: ShieldCheck, roles: ['OWNER'] },

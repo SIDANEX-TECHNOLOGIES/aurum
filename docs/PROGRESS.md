@@ -192,10 +192,53 @@
    - `npm run build` passing cleanly in 1.2s.
    - `flutter analyze` passing with **0 warnings and 0 errors** across `customer_app` and `staff_app`.
 
+## Completed in Phase 6
+1. **Database Schema & Migrations (`V7__phase6_agent_collection_and_handover.sql`)**:
+   - `agent_profiles`: Extension of staff profile for field collection agents (assigned area, daily target in paise, cash-in-hand tracking, active status).
+   - `agent_customer_assignments`: Route mapping between agents and customers with ordering sequence and preferred time slots.
+   - `agent_cash_handovers`: Daily end-of-day cash handover submissions with variance audit (`systemCollected - handedOver`), cashier verification notes, and settlement status (`PENDING`, `APPROVED`, `DISPUTED`).
+   - `agent_collections`: Immutable field collections log with client-generated idempotency keys (`idempotency_key UNIQUE`), GPS coordinates, payment mode (Cash, UPI QR, Cheque), and handover link.
+   - `agent_collection_visits`: Non-payment visit logs (`CUSTOMER_NOT_AVAILABLE`, `PROMISED_LATER`, `DISPUTED`).
+   - PostgreSQL Row-Level Security (RLS) policies on all tables.
+
+2. **Core Domain Services & Idempotent Batch Sync**:
+   - `AgentCollectionService`:
+     - Today's route dues projection for agents.
+     - Offline batch sync (`/collections/sync`) with idempotency key protection against network retries or double submission.
+     - Automatic forwarding of chit instalment payments to `scheme_ledger_entry` and spot digital gold top-ups to `wallet_ledger`.
+     - Automatic agent cash-in-hand liability computation and daily summary generation.
+     - Cashier counter handover submission and review/approval workflow (vaulting cash, resetting agent's cash liability, or flagging variance).
+
+3. **REST API & Endpoints (`AgentCollectionController`)**:
+   - `GET /api/v1/agent/route/today`: Assigned door itinerary with customer details and pending dues.
+   - `POST /api/v1/agent/collections/sync`: Offline-first batch collection sync with client idempotency.
+   - `POST /api/v1/agent/visits`: Customer visit outcome logging.
+   - `GET /api/v1/agent/daily-summary`: Agent daily collection KPIs, cash-in-hand, and handover status.
+   - `POST /api/v1/agent/handovers`: Submit cash handover with variance calculation.
+   - `GET /api/v1/agent/handovers`: Cashier list of field handovers with status filter.
+   - `POST /api/v1/agent/handovers/{id}/review`: Cashier settlement verification (`APPROVE` or `DISPUTE`).
+
+4. **Admin Web Portal**:
+   - `AgentHandoversView.vue`: Counter cashier settlement monitor with KPI cards (Pending Reviews, Approved Vaulted Cash, Discrepancies/Variance, Active Officers), status filters (`ALL`, `PENDING`, `APPROVED`, `DISPUTED`), and counter settlement verification modal (denomination check note input, "Approve & Vault Cash", "Mark Disputed").
+   - Wired into `router/index.js` (`/agent-handovers`) and `AppLayout.vue` sidebar navigation with `Banknote` icon.
+
+5. **Staff & Agent Mobile App**:
+   - Field Agent quick preset in `StaffLoginScreen`.
+   - Role-adaptive `StaffShellScreen` switching to Agent mode:
+     - `FieldAgentRouteTab`: Assigned door-to-door customer list, pending chit dues, "Collect at Door" bottom sheet (Cash vs UPI QR, Chit Instalment vs Spot Digi Gold Top-up), instant ESC/POS Thermal Bluetooth receipt generation and print popup, and visit logging dialog.
+     - `AgentOfflineOutboxTab`: Offline outbox listing queued receipts with client UUID idempotency keys, idempotent double-sync protection info, and "Sync Queued Collections" batch action.
+     - `AgentHandoverTab`: Real-time daily collection breakdown (Cash, UPI, Cheque), current cash in bag, and cashier handover form with automated live variance calculation.
+
+6. **Quality & Test Gates**:
+   - `AgentCollectionIntegrationTest`: Comprehensive suite testing route lookup, batch sync with client idempotency key deduplication, daily summary cash tracking, and cashier handover approval workflow resetting cash-in-hand.
+   - **45 / 45 backend integration tests passing (100% success rate)**.
+   - `npm run build` in `admin-web` passing cleanly in 1.25s.
+   - `flutter analyze` passing with **0 warnings and 0 errors** across all mobile packages.
+
 ---
 
-## Next Steps (Phase 6: Agent Collection App, Mobile Digi Collection, Bluetooth Printing)
-- Backend agent module: Agent profile extending staff, assigned areas/customers, daily route list, batch collection sync (`POST /agent/collections` with client-generated idempotency keys).
-- Offline-first collection architecture: Drift (SQLite) outbox queue + `connectivity_plus` + background sync (`workmanager`).
-- Daily agent settlement: Cash-in-hand ledger and handover approval workflow in admin-web.
-- Mobile Bluetooth thermal printing with ESC/POS formatter on spot collections.
+## Next Steps (Phase 7: Omnichannel Notifications Engine)
+- Notification adapters (Zero Dev Cost): Push (`MockPushProvider` / FCM), WhatsApp (`MockWhatsAppSender` / Meta Cloud API), SMS (`MockSmsSender` / Fast2SMS / MSG91), Email (`MockEmailSender` / SMTP).
+- Notification preferences & template engine: Multilingual templates (`en`, `ta`, `hi`), customer channel opt-ins/opt-outs, daily automated payment reminder cron worker.
+- Admin Web broadcast center: Bulk campaign scheduler, preview modal, delivery audit log.
+

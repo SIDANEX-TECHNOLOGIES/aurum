@@ -460,10 +460,71 @@ Lists all active and past SIP plans for customer.
 ### `PATCH /api/v1/digigold/sips/{id}/status?status=PAUSED|ACTIVE|CANCELLED`
 Updates Gold SIP status.
 
-### `GET /api/v1/digigold/admin/payouts`
-Staff endpoint to view customer liquidation payout review queue.
-
 ### `POST /api/v1/digigold/admin/payouts/{id}/review`
 Staff review action: `APPROVE`, `PROCESS` (with bank reference), or `REJECT` (with reason; refunds metal back to vault).
+
+---
+
+## 8. Field Agent Collections & Cashier Settlement Endpoints
+*Base path: `/api/v1/agent`*
+
+### `GET /api/v1/agent/route/today`
+Fetches field agent's assigned door-to-door collection itinerary for today:
+- Ordered customers, address, phone, preferred time slot.
+- Active chit enrolments, due instalment number, expected amount in paise.
+
+### `POST /api/v1/agent/collections/sync`
+Offline-first idempotent batch collection sync:
+- Client generates unique `idempotencyKey` UUID per door collection.
+- Automatically prevents duplicate ledger postings if retried or synced twice.
+- Supports `SCHEME_INSTALMENT` (updates chit passbook ledger) and `DIGI_GOLD_TOPUP` (credits metal vault directly at door).
+- Automatically increments agent's cash-in-hand balance for cash transactions.
+- Returns list of acknowledged server receipts (`receiptNumber`, `status: SYNCED | ALREADY_SYNCED`).
+
+```json
+{
+  "collections": [
+    {
+      "idempotencyKey": "OFFLINE-MOB-1728612345",
+      "collectionType": "SCHEME_INSTALMENT",
+      "customerId": "8a09...",
+      "enrolmentId": "9b12...",
+      "instalmentNumber": 3,
+      "paymentMode": "CASH",
+      "amountPaise": 500000,
+      "latitude": 13.0418,
+      "longitude": 80.2341
+    }
+  ]
+}
+```
+
+### `POST /api/v1/agent/visits`
+Logs customer visit outcome when payment is not collected:
+- `visitStatus`: `CUSTOMER_NOT_AVAILABLE`, `PROMISED_LATER`, `DISPUTED`.
+- `promiseDate`: Expected collection date.
+- `remarks`, GPS latitude/longitude.
+
+### `GET /api/v1/agent/daily-summary`
+Fetches today's collection scorecard for agent:
+- Total Cash collected, UPI collected, Cheque collected.
+- Current Cash-in-Hand balance.
+- Daily Target vs actual completion.
+- Handover submission status (`NOT_SUBMITTED`, `PENDING`, `APPROVED`, `DISPUTED`).
+
+### `POST /api/v1/agent/handovers`
+Submits daily cash handover from field agent to branch counter cashier:
+- `cashHandedOverPaise`: Physical currency counted and handed over.
+- Computes real-time variance (`systemCollectedCash - cashHandedOver`).
+- Links pending collection receipts to this handover.
+
+### `GET /api/v1/agent/handovers`
+Cashier / Manager endpoint to list handovers with optional status filter (`PENDING`, `APPROVED`, `DISPUTED`).
+
+### `POST /api/v1/agent/handovers/{id}/review`
+Cashier counter review action:
+- `action`: `APPROVE` (vaults cash, resets agent's cash-in-hand liability) or `DISPUTE` (flags cash shortage/variance).
+- `remarks`: Denomination check notes (e.g. `₹500x10 bundles verified at Main Vault`).
+
 
 

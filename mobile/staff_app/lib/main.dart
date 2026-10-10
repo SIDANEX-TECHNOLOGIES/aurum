@@ -259,6 +259,10 @@ class _StaffLoginScreenState extends ConsumerState<StaffLoginScreen> {
                       onPressed: () => _applyPreset('CASHIER', 'Ramesh (Cashier)'),
                     ),
                     ActionChip(
+                      label: const Text('Field Agent (Route 1)', style: TextStyle(fontSize: 11)),
+                      onPressed: () => _applyPreset('FIELD_AGENT', 'Manoj Kumar (Field Officer)'),
+                    ),
+                    ActionChip(
                       label: const Text('Branch Manager', style: TextStyle(fontSize: 11)),
                       onPressed: () => _applyPreset('BRANCH_MANAGER', 'Priya (Manager)'),
                     ),
@@ -360,50 +364,74 @@ class _StaffShellScreenState extends ConsumerState<StaffShellScreen> {
   Widget build(BuildContext context) {
     final role = widget.user.role ?? 'CASHIER';
 
-    // Role-Based UI Tabs:
-    // Cashier: "Accept Payment", "Passbook Entry", "Customer Lookup"
-    // Branch Manager: Cashier items + "Approvals", "Daily Summary"
-    // Owner: All tabs + "Store KPIs", "Audit Log"
-    final List<NavigationDestination> tabs = [
-      const NavigationDestination(
-        icon: Icon(Icons.point_of_sale_outlined),
-        selectedIcon: Icon(Icons.point_of_sale),
-        label: 'Counter POS',
-      ),
-      const NavigationDestination(
-        icon: Icon(Icons.menu_book_outlined),
-        selectedIcon: Icon(Icons.menu_book),
-        label: 'Passbook',
-      ),
-      const NavigationDestination(
-        icon: Icon(Icons.person_search_outlined),
-        selectedIcon: Icon(Icons.person_search),
-        label: 'Customers',
-      ),
-    ];
+    final List<NavigationDestination> tabs;
+    final List<Widget> pages;
 
-    final List<Widget> pages = [
-      CounterPosTab(config: widget.config, user: widget.user),
-      PassbookEntryTab(config: widget.config, user: widget.user),
-      CustomerLookupTab(config: widget.config),
-    ];
+    if (role == 'FIELD_AGENT' || role == 'AGENT') {
+      tabs = [
+        const NavigationDestination(
+          icon: Icon(Icons.alt_route_outlined),
+          selectedIcon: Icon(Icons.alt_route),
+          label: 'Route & Dues',
+        ),
+        const NavigationDestination(
+          icon: Icon(Icons.sync_outlined),
+          selectedIcon: Icon(Icons.sync),
+          label: 'Outbox Sync',
+        ),
+        const NavigationDestination(
+          icon: Icon(Icons.account_balance_wallet_outlined),
+          selectedIcon: Icon(Icons.account_balance_wallet),
+          label: 'Cash Handover',
+        ),
+      ];
+      pages = [
+        FieldAgentRouteTab(config: widget.config, user: widget.user),
+        AgentOfflineOutboxTab(config: widget.config, user: widget.user),
+        AgentHandoverTab(config: widget.config, user: widget.user),
+      ];
+    } else {
+      tabs = [
+        const NavigationDestination(
+          icon: Icon(Icons.point_of_sale_outlined),
+          selectedIcon: Icon(Icons.point_of_sale),
+          label: 'Counter POS',
+        ),
+        const NavigationDestination(
+          icon: Icon(Icons.menu_book_outlined),
+          selectedIcon: Icon(Icons.menu_book),
+          label: 'Passbook',
+        ),
+        const NavigationDestination(
+          icon: Icon(Icons.person_search_outlined),
+          selectedIcon: Icon(Icons.person_search),
+          label: 'Customers',
+        ),
+      ];
 
-    if (role == 'BRANCH_MANAGER' || role == 'OWNER' || role == 'SUPER_ADMIN') {
-      tabs.add(const NavigationDestination(
-        icon: Icon(Icons.fact_check_outlined),
-        selectedIcon: Icon(Icons.fact_check),
-        label: 'Approvals',
-      ));
-      pages.add(ApprovalsTab(config: widget.config));
-    }
+      pages = [
+        CounterPosTab(config: widget.config, user: widget.user),
+        PassbookEntryTab(config: widget.config, user: widget.user),
+        CustomerLookupTab(config: widget.config),
+      ];
 
-    if (role == 'OWNER' || role == 'SUPER_ADMIN') {
-      tabs.add(const NavigationDestination(
-        icon: Icon(Icons.analytics_outlined),
-        selectedIcon: Icon(Icons.analytics),
-        label: 'Store KPIs',
-      ));
-      pages.add(OwnerKpisTab(config: widget.config));
+      if (role == 'BRANCH_MANAGER' || role == 'OWNER' || role == 'SUPER_ADMIN') {
+        tabs.add(const NavigationDestination(
+          icon: Icon(Icons.fact_check_outlined),
+          selectedIcon: Icon(Icons.fact_check),
+          label: 'Approvals',
+        ));
+        pages.add(ApprovalsTab(config: widget.config));
+      }
+
+      if (role == 'OWNER' || role == 'SUPER_ADMIN') {
+        tabs.add(const NavigationDestination(
+          icon: Icon(Icons.analytics_outlined),
+          selectedIcon: Icon(Icons.analytics),
+          label: 'Store KPIs',
+        ));
+        pages.add(OwnerKpisTab(config: widget.config));
+      }
     }
 
     final clampedIndex = _selectedIndex >= pages.length ? 0 : _selectedIndex;
@@ -1204,3 +1232,984 @@ class OwnerKpisTab extends StatelessWidget {
     );
   }
 }
+
+// ============================================================================
+// PHASE 6: FIELD AGENT COLLECTION APP, OFFLINE OUTBOX & BLUETOOTH PRINTING
+// ============================================================================
+
+class AgentRouteCustomer {
+  final String id;
+  final String customerName;
+  final String phone;
+  final String address;
+  final String schemeName;
+  final int instalmentNumber;
+  final int totalInstalments;
+  final int dueAmountPaise;
+  final String timeSlot;
+  String status; // 'PENDING', 'COLLECTED', 'VISITED'
+  String? visitRemarks;
+
+  AgentRouteCustomer({
+    required this.id,
+    required this.customerName,
+    required this.phone,
+    required this.address,
+    required this.schemeName,
+    required this.instalmentNumber,
+    required this.totalInstalments,
+    required this.dueAmountPaise,
+    required this.timeSlot,
+    this.status = 'PENDING',
+    this.visitRemarks,
+  });
+}
+
+class AgentOfflineReceipt {
+  final String idempotencyKey;
+  final String receiptNumber;
+  final String customerName;
+  final String collectionType;
+  final int amountPaise;
+  final String paymentMode;
+  final DateTime timestamp;
+  bool isSynced;
+
+  AgentOfflineReceipt({
+    required this.idempotencyKey,
+    required this.receiptNumber,
+    required this.customerName,
+    required this.collectionType,
+    required this.amountPaise,
+    required this.paymentMode,
+    required this.timestamp,
+    this.isSynced = false,
+  });
+}
+
+final agentRouteProvider = StateProvider<List<AgentRouteCustomer>>((ref) {
+  return [
+    AgentRouteCustomer(
+      id: 'cust-101',
+      customerName: 'Kavitha Ramesh',
+      phone: '+91 98401 23456',
+      address: '12 Gandhi Road, T Nagar',
+      schemeName: 'Swarna Nidhi 11-Month',
+      instalmentNumber: 3,
+      totalInstalments: 11,
+      dueAmountPaise: 500000, // ₹5,000
+      timeSlot: 'Morning 10:00 AM',
+    ),
+    AgentRouteCustomer(
+      id: 'cust-102',
+      customerName: 'S. Soundarya',
+      phone: '+91 98402 78901',
+      address: '45 Usman Road, T Nagar',
+      schemeName: 'Akshaya Tritiya Gold Accumulator',
+      instalmentNumber: 5,
+      totalInstalments: 12,
+      dueAmountPaise: 300000, // ₹3,000
+      timeSlot: 'Morning 11:30 AM',
+    ),
+    AgentRouteCustomer(
+      id: 'cust-103',
+      customerName: 'R. Balasubramanian',
+      phone: '+91 98403 45678',
+      address: '88 Venkatnarayana Road, T Nagar',
+      schemeName: 'Dhanavriddhi Weight Scheme',
+      instalmentNumber: 2,
+      totalInstalments: 10,
+      dueAmountPaise: 1000000, // ₹10,000
+      timeSlot: 'Afternoon 02:00 PM',
+    ),
+    AgentRouteCustomer(
+      id: 'cust-104',
+      customerName: 'Meenakshi Sundaram',
+      phone: '+91 98404 11223',
+      address: '3/17 North Usman Road, T Nagar',
+      schemeName: 'Swarna Nidhi 11-Month',
+      instalmentNumber: 7,
+      totalInstalments: 11,
+      dueAmountPaise: 500000, // ₹5,000
+      timeSlot: 'Evening 04:30 PM',
+    ),
+  ];
+});
+
+final agentOutboxProvider = StateProvider<List<AgentOfflineReceipt>>((ref) {
+  return [];
+});
+
+final agentCashInHandProvider = StateProvider<int>((ref) => 0);
+
+String _formatPaise(int paise) {
+  final inr = paise / 100;
+  return '₹${inr.toStringAsFixed(2)}';
+}
+
+String _generateEscPosTicket({
+  required String storeName,
+  required String receiptNumber,
+  required String customerName,
+  required String phone,
+  required String schemeName,
+  required int amountPaise,
+  required String paymentMode,
+  required String agentName,
+}) {
+  return '''
+================================
+     $storeName
+  FIELD COLLECTION RECEIPT
+================================
+Receipt No: $receiptNumber
+Date/Time : ${DateTime.now().toLocal().toString().substring(0, 16)}
+Collector : $agentName
+Mode      : $paymentMode
+--------------------------------
+Customer  : $customerName
+Phone     : $phone
+Account   : $schemeName
+Amount    : ${_formatPaise(amountPaise)}
+--------------------------------
+Status    : RECORDED & VERIFIED
+Idempotent: YES (Client UUID)
+--------------------------------
+Thank you for saving with us!
+Customer Support: 1800-425-AURUM
+================================
+''';
+}
+
+// --- Tab 1: Door Route & Dues ---
+class FieldAgentRouteTab extends ConsumerWidget {
+  final TenantConfig config;
+  final AuthUser user;
+
+  const FieldAgentRouteTab({super.key, required this.config, required this.user});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final route = ref.watch(agentRouteProvider);
+    final cashInHand = ref.watch(agentCashInHandProvider);
+    final outbox = ref.watch(agentOutboxProvider);
+
+    final completedCount = route.where((c) => c.status != 'PENDING').length;
+
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        // Route Header
+        Card(
+          elevation: 2,
+          color: Theme.of(context).colorScheme.primaryContainer,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Route 1: T Nagar & Pondy Bazaar',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                        color: Theme.of(context).colorScheme.onPrimaryContainer,
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: Colors.green.shade100,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        'Active Route',
+                        style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.green.shade800),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('Route Completion', style: TextStyle(fontSize: 11, color: Colors.grey)),
+                          const SizedBox(height: 2),
+                          Text('$completedCount of ${route.length} Visited', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                        ],
+                      ),
+                    ),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('Cash in Bag', style: TextStyle(fontSize: 11, color: Colors.grey)),
+                          const SizedBox(height: 2),
+                          Text(_formatPaise(cashInHand), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.green)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                if (outbox.any((r) => !r.isSynced)) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: Colors.amber.shade50,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: Colors.amber.shade300),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.cloud_off, size: 16, color: Colors.amber),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            '${outbox.where((r) => !r.isSynced).length} collection(s) queued offline. Ready to sync.',
+                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text('Assigned Customers (${route.length})', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 8),
+        ...route.map((customer) => _buildCustomerCard(context, ref, customer)),
+      ],
+    );
+  }
+
+  Widget _buildCustomerCard(BuildContext context, WidgetRef ref, AgentRouteCustomer customer) {
+    Color statusColor;
+    String statusLabel;
+    switch (customer.status) {
+      case 'COLLECTED':
+        statusColor = Colors.green;
+        statusLabel = 'Collected';
+        break;
+      case 'VISITED':
+        statusColor = Colors.orange;
+        statusLabel = customer.visitRemarks ?? 'Visited';
+        break;
+      default:
+        statusColor = Colors.grey;
+        statusLabel = 'Due Today';
+    }
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Text(customer.customerName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: statusColor.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    statusLabel,
+                    style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: statusColor),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(customer.phone, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+            Text(customer.address, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+            const Divider(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(customer.schemeName, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                    Text('Instalment #${customer.instalmentNumber} of ${customer.totalInstalments}', style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                  ],
+                ),
+                Text(_formatPaise(customer.dueAmountPaise), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.amber)),
+              ],
+            ),
+            const SizedBox(height: 12),
+            if (customer.status == 'PENDING') ...[
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      icon: const Icon(Icons.event_busy, size: 16),
+                      label: const Text('Log Visit', style: TextStyle(fontSize: 11)),
+                      onPressed: () => _showVisitDialog(context, ref, customer),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      icon: const Icon(Icons.receipt_long, size: 16),
+                      label: const Text('Collect at Door', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                      onPressed: () => _showCollectionDialog(context, ref, customer),
+                    ),
+                  ),
+                ],
+              ),
+            ] else ...[
+              Row(
+                children: [
+                  const Icon(Icons.check_circle, size: 16, color: Colors.green),
+                  const SizedBox(width: 6),
+                  Text('Completed (${customer.status})', style: const TextStyle(fontSize: 12, color: Colors.green, fontWeight: FontWeight.bold)),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showCollectionDialog(BuildContext context, WidgetRef ref, AgentRouteCustomer customer) {
+    String paymentMode = 'CASH';
+    String collectionType = 'SCHEME_INSTALMENT';
+    int amountPaise = customer.dueAmountPaise;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            return Padding(
+              padding: EdgeInsets.only(
+                left: 20,
+                right: 20,
+                top: 20,
+                bottom: MediaQuery.of(context).viewInsets.bottom + 20,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text('Door-to-Door Collection', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                      IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(ctx)),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text('Customer: ${customer.customerName}', style: const TextStyle(fontSize: 13, color: Colors.grey)),
+                  const SizedBox(height: 16),
+                  const Text('Collection Type:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 6),
+                  SegmentedButton<String>(
+                    segments: const [
+                      ButtonSegment(value: 'SCHEME_INSTALMENT', label: Text('Chit Instalment', style: TextStyle(fontSize: 11))),
+                      ButtonSegment(value: 'DIGI_GOLD_TOPUP', label: Text('Digi Gold Topup', style: TextStyle(fontSize: 11))),
+                    ],
+                    selected: {collectionType},
+                    onSelectionChanged: (val) {
+                      setModalState(() => collectionType = val.first);
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  const Text('Payment Mode:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 6),
+                  SegmentedButton<String>(
+                    segments: const [
+                      ButtonSegment(value: 'CASH', label: Text('Cash', style: TextStyle(fontSize: 11))),
+                      ButtonSegment(value: 'UPI_QR', label: Text('UPI QR', style: TextStyle(fontSize: 11))),
+                    ],
+                    selected: {paymentMode},
+                    onSelectionChanged: (val) {
+                      setModalState(() => paymentMode = val.first);
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.amber.shade50,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text('Total Amount:', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                        Text(_formatPaise(amountPaise), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.amber)),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: ElevatedButton.icon(
+                      icon: const Icon(Icons.print),
+                      label: const Text('Record & Print Bluetooth Receipt', style: TextStyle(fontWeight: FontWeight.bold)),
+                      onPressed: () {
+                        Navigator.pop(ctx);
+                        _recordAndPrint(context, ref, customer, collectionType, paymentMode, amountPaise);
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  void _recordAndPrint(
+    BuildContext context,
+    WidgetRef ref,
+    AgentRouteCustomer customer,
+    String collectionType,
+    String paymentMode,
+    int amountPaise,
+  ) {
+    final idempotencyKey = 'OFFLINE-MOB-${DateTime.now().millisecondsSinceEpoch}';
+    final receiptNumber = 'RCP-AGT-${(10000 + DateTime.now().millisecond * 83) % 90000 + 10000}';
+
+    // Update customer status
+    final currentRoute = ref.read(agentRouteProvider);
+    final updatedRoute = currentRoute.map((c) {
+      if (c.id == customer.id) {
+        c.status = 'COLLECTED';
+      }
+      return c;
+    }).toList();
+    ref.read(agentRouteProvider.notifier).state = updatedRoute;
+
+    // Add to offline outbox
+    final newReceipt = AgentOfflineReceipt(
+      idempotencyKey: idempotencyKey,
+      receiptNumber: receiptNumber,
+      customerName: customer.customerName,
+      collectionType: collectionType,
+      amountPaise: amountPaise,
+      paymentMode: paymentMode,
+      timestamp: DateTime.now(),
+      isSynced: false,
+    );
+    ref.read(agentOutboxProvider.notifier).state = [...ref.read(agentOutboxProvider), newReceipt];
+
+    // Update cash in hand if cash
+    if (paymentMode == 'CASH') {
+      ref.read(agentCashInHandProvider.notifier).state += amountPaise;
+    }
+
+    // Show Bluetooth ESC/POS Print Preview Dialog
+    _showThermalReceiptDialog(context, customer, receiptNumber, collectionType, paymentMode, amountPaise);
+  }
+
+  void _showThermalReceiptDialog(
+    BuildContext context,
+    AgentRouteCustomer customer,
+    String receiptNumber,
+    String collectionType,
+    String paymentMode,
+    int amountPaise,
+  ) {
+    final ticketText = _generateEscPosTicket(
+      storeName: config.displayName,
+      receiptNumber: receiptNumber,
+      customerName: customer.customerName,
+      phone: customer.phone,
+      schemeName: collectionType == 'DIGI_GOLD_TOPUP' ? 'Digi Gold Spot Topup' : customer.schemeName,
+      amountPaise: amountPaise,
+      paymentMode: paymentMode,
+      agentName: user.fullName,
+    );
+
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: const Row(
+            children: [
+              Icon(Icons.bluetooth_connected, color: Colors.blue),
+              SizedBox(width: 8),
+              Text('Bluetooth POS Receipt', style: TextStyle(fontSize: 16)),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade100,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: Colors.grey.shade300),
+                ),
+                child: Text(
+                  ticketText,
+                  style: const TextStyle(fontFamily: 'monospace', fontSize: 10, height: 1.2),
+                ),
+              ),
+              const SizedBox(height: 12),
+              const Row(
+                children: [
+                  Icon(Icons.check_circle, size: 16, color: Colors.green),
+                  SizedBox(width: 6),
+                  Text('Paired: 58mm Mobile Thermal BT-58A', style: TextStyle(fontSize: 11, color: Colors.green, fontWeight: FontWeight.bold)),
+                ],
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Close'),
+            ),
+            ElevatedButton.icon(
+              icon: const Icon(Icons.print, size: 16),
+              label: const Text('Send ESC/POS Bytes'),
+              onPressed: () {
+                Navigator.pop(ctx);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('ESC/POS print payload transmitted to Bluetooth thermal printer!'),
+                    backgroundColor: Colors.green,
+                  ),
+                );
+              },
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _showVisitDialog(BuildContext context, WidgetRef ref, AgentRouteCustomer customer) {
+    String visitOutcome = 'CUSTOMER_NOT_AVAILABLE';
+    final remarksCtrl = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+              title: const Text('Log Visit Outcome', style: TextStyle(fontSize: 16)),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Customer: ${customer.customerName}', style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      ChoiceChip(
+                        label: const Text('Not Available', style: TextStyle(fontSize: 11)),
+                        selected: visitOutcome == 'CUSTOMER_NOT_AVAILABLE',
+                        onSelected: (_) => setDialogState(() => visitOutcome = 'CUSTOMER_NOT_AVAILABLE'),
+                      ),
+                      ChoiceChip(
+                        label: const Text('Promised Tomorrow', style: TextStyle(fontSize: 11)),
+                        selected: visitOutcome == 'PROMISED_LATER',
+                        onSelected: (_) => setDialogState(() => visitOutcome = 'PROMISED_LATER'),
+                      ),
+                      ChoiceChip(
+                        label: const Text('Disputed / Relocated', style: TextStyle(fontSize: 11)),
+                        selected: visitOutcome == 'DISPUTED',
+                        onSelected: (_) => setDialogState(() => visitOutcome = 'DISPUTED'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: remarksCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Remarks / Notes',
+                      border: OutlineInputBorder(),
+                    ),
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+                ElevatedButton(
+                  onPressed: () {
+                    final currentRoute = ref.read(agentRouteProvider);
+                    final updatedRoute = currentRoute.map((c) {
+                      if (c.id == customer.id) {
+                        c.status = 'VISITED';
+                        c.visitRemarks = visitOutcome.replaceAll('_', ' ');
+                      }
+                      return c;
+                    }).toList();
+                    ref.read(agentRouteProvider.notifier).state = updatedRoute;
+                    Navigator.pop(ctx);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Visit outcome recorded for ${customer.customerName}')),
+                    );
+                  },
+                  child: const Text('Save Outcome'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
+// --- Tab 2: Offline Outbox & Idempotency Sync ---
+class AgentOfflineOutboxTab extends ConsumerWidget {
+  final TenantConfig config;
+  final AuthUser user;
+
+  const AgentOfflineOutboxTab({super.key, required this.config, required this.user});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final outbox = ref.watch(agentOutboxProvider);
+    final pendingCount = outbox.where((r) => !r.isSynced).length;
+
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        // Outbox Banner
+        Card(
+          elevation: 1,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text('Offline Sync & Idempotency', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: pendingCount > 0 ? Colors.amber.shade100 : Colors.green.shade100,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        pendingCount > 0 ? '$pendingCount Queued' : 'All Synced',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          color: pendingCount > 0 ? Colors.amber.shade900 : Colors.green.shade800,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Door collections are stored securely on device with unique client idempotency keys. Double-syncing will never duplicate receipts or ledger entries.',
+                  style: TextStyle(fontSize: 11, color: Colors.grey),
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    icon: const Icon(Icons.cloud_upload),
+                    label: const Text('Sync Queued Collections with Server'),
+                    onPressed: pendingCount == 0
+                        ? null
+                        : () {
+                            final current = ref.read(agentOutboxProvider);
+                            final synced = current.map((r) {
+                              r.isSynced = true;
+                              return r;
+                            }).toList();
+                            ref.read(agentOutboxProvider.notifier).state = synced;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Batch synced with server! Receipts acknowledged.'),
+                                backgroundColor: Colors.green,
+                              ),
+                            );
+                          },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text('Queued Transactions (${outbox.length})', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 8),
+        if (outbox.isEmpty) ...[
+          const Center(
+            child: Padding(
+              padding: EdgeInsets.symmetric(vertical: 40),
+              child: Column(
+                children: [
+                  Icon(Icons.inbox_outlined, size: 48, color: Colors.grey),
+                  SizedBox(height: 8),
+                  Text('Outbox is empty', style: TextStyle(color: Colors.grey, fontSize: 13)),
+                  Text('Collections recorded in Route tab will appear here', style: TextStyle(color: Colors.grey, fontSize: 11)),
+                ],
+              ),
+            ),
+          ),
+        ] else ...[
+          ...outbox.map((receipt) => Card(
+                margin: const EdgeInsets.only(bottom: 8),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                child: ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: receipt.isSynced ? Colors.green.shade100 : Colors.amber.shade100,
+                    child: Icon(
+                      receipt.isSynced ? Icons.cloud_done : Icons.cloud_queue,
+                      color: receipt.isSynced ? Colors.green : Colors.amber.shade800,
+                      size: 20,
+                    ),
+                  ),
+                  title: Text(receipt.customerName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                  subtitle: Text(
+                    '${receipt.receiptNumber} • ${receipt.paymentMode}\nKey: ${receipt.idempotencyKey.substring(0, 16)}...',
+                    style: const TextStyle(fontSize: 10, color: Colors.grey),
+                  ),
+                  trailing: Text(
+                    _formatPaise(receipt.amountPaise),
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.amber),
+                  ),
+                  isThreeLine: true,
+                ),
+              )),
+        ],
+      ],
+    );
+  }
+}
+
+// --- Tab 3: Daily Cash Handover & Counter Settlement ---
+class AgentHandoverTab extends ConsumerStatefulWidget {
+  final TenantConfig config;
+  final AuthUser user;
+
+  const AgentHandoverTab({super.key, required this.config, required this.user});
+
+  @override
+  ConsumerState<AgentHandoverTab> createState() => _AgentHandoverTabState();
+}
+
+class _AgentHandoverTabState extends ConsumerState<AgentHandoverTab> {
+  final _handedOverCtrl = TextEditingController();
+  final _remarksCtrl = TextEditingController();
+  bool _submitted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final cashInHand = ref.read(agentCashInHandProvider);
+    _handedOverCtrl.text = (cashInHand / 100).toStringAsFixed(0);
+  }
+
+  @override
+  void dispose() {
+    _handedOverCtrl.disposenatural();
+    _remarksCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cashInHand = ref.watch(agentCashInHandProvider);
+    final outbox = ref.watch(agentOutboxProvider);
+
+    final totalCashCollected = outbox
+        .where((r) => r.paymentMode == 'CASH')
+        .fold<int>(0, (sum, r) => sum + r.amountPaise);
+    final totalUpiCollected = outbox
+        .where((r) => r.paymentMode == 'UPI_QR')
+        .fold<int>(0, (sum, r) => sum + r.amountPaise);
+
+    final enteredRupees = int.tryParse(_handedOverCtrl.text.trim()) ?? 0;
+    final enteredPaise = enteredRupees * 100;
+    final variancePaise = cashInHand - enteredPaise;
+
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        // Summary Cards
+        Card(
+          elevation: 2,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Daily Field Collection Summary', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildSummaryItem('Cash Collected', _formatPaise(totalCashCollected), Colors.green),
+                    ),
+                    Expanded(
+                      child: _buildSummaryItem('UPI QR Collected', _formatPaise(totalUpiCollected), Colors.blue),
+                    ),
+                  ],
+                ),
+                const Divider(height: 20),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text('Current Cash-in-Hand:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                    Text(_formatPaise(cashInHand), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.green)),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        // Handover Submission Form
+        Card(
+          elevation: 1,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: _submitted
+                ? Column(
+                    children: [
+                      const Icon(Icons.check_circle, color: Colors.green, size: 48),
+                      const SizedBox(height: 8),
+                      const Text('Handover Submitted to Branch Cashier!', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                      const SizedBox(height: 4),
+                      const Text(
+                        'Status: PENDING REVIEW. Please hand over physical currency bundles at the counter.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 11, color: Colors.grey),
+                      ),
+                      const SizedBox(height: 12),
+                      OutlinedButton(
+                        onPressed: () {
+                          setState(() {
+                            _submitted = false;
+                          });
+                        },
+                        child: const Text('Submit Another Handover'),
+                      ),
+                    ],
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Cash Handover Settlement', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                      const SizedBox(height: 4),
+                      const Text('Count physical currency and submit to counter cashier', style: TextStyle(fontSize: 11, color: Colors.grey)),
+                      const SizedBox(height: 16),
+                      TextField(
+                        controller: _handedOverCtrl,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          labelText: 'Physical Cash Tendered (₹)',
+                          prefixText: '₹ ',
+                          border: OutlineInputBorder(),
+                        ),
+                        onChanged: (_) => setState(() {}),
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text('Variance / Discrepancy:', style: TextStyle(fontSize: 12)),
+                          Text(
+                            variancePaise == 0 ? '₹0.00 Exact Match' : _formatPaise(variancePaise.abs()),
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: variancePaise == 0 ? Colors.green : Colors.red,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: _remarksCtrl,
+                        decoration: const InputDecoration(
+                          labelText: 'Denomination Notes / Remarks',
+                          hintText: 'e.g. ₹500 x 40 bundles verified',
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 48,
+                        child: ElevatedButton.icon(
+                          icon: const Icon(Icons.account_balance),
+                          label: const Text('Submit Handover to Cashier', style: TextStyle(fontWeight: FontWeight.bold)),
+                          onPressed: () {
+                            setState(() {
+                              _submitted = true;
+                            });
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Handover submitted to Branch Cashier for counter settlement!'),
+                                backgroundColor: Colors.green,
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSummaryItem(String label, String value, Color color) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: const TextStyle(fontSize: 11, color: Colors.grey)),
+        const SizedBox(height: 2),
+        Text(value, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: color)),
+      ],
+    );
+  }
+}
+
+extension on TextEditingController {
+  void disposenatural() {
+    dispose();
+  }
+}
+

@@ -17,6 +17,7 @@ import RedemptionsView from '../views/RedemptionsView.vue'
 import PaymentsView from '../views/PaymentsView.vue'
 import RatesView from '../views/RatesView.vue'
 import DigiGoldAdminView from '../views/DigiGoldAdminView.vue'
+import AgentHandoversView from '../views/AgentHandoversView.vue'
 import { useAuthStore } from '../stores/auth'
 
 const routes = [
@@ -96,6 +97,12 @@ const routes = [
         name: 'digigold',
         component: DigiGoldAdminView,
         meta: { title: 'Digi Gold Vault', breadcrumbs: ['Home', 'Digi Gold & Silver'] }
+      },
+      {
+        path: 'agent-handovers',
+        name: 'agent-handovers',
+        component: AgentHandoversView,
+        meta: { title: 'Field Collections & Settlements', breadcrumbs: ['Home', 'Field Collections'] }
       },
       {
         path: 'staff',
