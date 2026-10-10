@@ -15,6 +15,8 @@ import EnrolmentsView from '../views/EnrolmentsView.vue'
 import ChitDetailsView from '../views/ChitDetailsView.vue'
 import RedemptionsView from '../views/RedemptionsView.vue'
 import PaymentsView from '../views/PaymentsView.vue'
+import RatesView from '../views/RatesView.vue'
+import DigiGoldAdminView from '../views/DigiGoldAdminView.vue'
 import { useAuthStore } from '../stores/auth'
 
 const routes = [
@@ -82,6 +84,18 @@ const routes = [
         name: 'payments',
         component: PaymentsView,
         meta: { title: 'Payments & Receipts', breadcrumbs: ['Home', 'Payments & Receipts'] }
+      },
+      {
+        path: 'rates',
+        name: 'rates',
+        component: RatesView,
+        meta: { title: 'Bullion Rates', breadcrumbs: ['Home', 'Bullion Rates'] }
+      },
+      {
+        path: 'digigold',
+        name: 'digigold',
+        component: DigiGoldAdminView,
+        meta: { title: 'Digi Gold Vault', breadcrumbs: ['Home', 'Digi Gold & Silver'] }
       },
       {
         path: 'staff',

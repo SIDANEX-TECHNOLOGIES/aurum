@@ -345,4 +345,125 @@ Staff action to manually reconcile or dispute a transaction.
 ### `POST /api/v1/public/payments/webhooks/{gateway}`
 Public webhook receiver for asynchronous gateway events (e.g., `payment.captured`). Idempotent and updates internal transactions and chit ledgers accordingly.
 
+---
+
+## 8. Bullion Rates, Alerts & Digi Gold / Silver Endpoints
+
+### `GET /api/v1/public/rates/latest`
+Fetches current store bullion rates (24K/22K/18K Gold, 999/925 Silver in paise/g) for resolved tenant. Public endpoint.
+
+### `GET /api/v1/public/rates/history?metal=GOLD&purity=22K&period=1W`
+Fetches historical rate trajectory points (`1D`, `1W`, `1M`, `1Y`) for charts. Public endpoint.
+
+### `GET /api/v1/rates/live/sse`
+Server-Sent Events (SSE) live streaming feed for realtime ticker updates to web and mobile apps.
+
+### `POST /api/v1/rates`
+Staff endpoint to publish updated gold and silver rates with effective timestamp. Triggers rate alerts and broadcasts SSE event.
+```json
+{
+  "rates": [
+    { "metal": "GOLD", "purity": "24K", "sellRatePaise": 745000, "buyRatePaise": 725000 },
+    { "metal": "GOLD", "purity": "22K", "sellRatePaise": 685000, "buyRatePaise": 665000 },
+    { "metal": "GOLD", "purity": "18K", "sellRatePaise": 560000, "buyRatePaise": 540000 },
+    { "metal": "SILVER", "purity": "999", "sellRatePaise": 9450, "buyRatePaise": 9000 }
+  ]
+}
+```
+
+### `POST /api/v1/rates/undo`
+Rolls back the latest published rate tick with audit logging and broadcasts the restored rates.
+
+### `POST /api/v1/rates/alerts`
+Customer endpoint to schedule a price threshold alert.
+```json
+{
+  "metal": "GOLD",
+  "purity": "22K",
+  "targetRatePaise": 680000,
+  "direction": "BELOW",
+  "channel": "WHATSAPP",
+  "isRepeating": false
+}
+```
+
+### `GET /api/v1/rates/alerts`
+Lists active rate alerts for the authenticated customer.
+
+### `DELETE /api/v1/rates/alerts/{id}`
+Cancels an active rate alert.
+
+### `POST /api/v1/digigold/quotes`
+Generates a price-frozen quote locked for 120 seconds.
+```json
+{
+  "metal": "GOLD",
+  "amountPaise": 100000,
+  "quoteType": "BUY"
+}
+```
+**Response:**
+```json
+{
+  "success": true,
+  "data": {
+    "quoteId": "QUOTE-GOLD-A1B2C3D4",
+    "metal": "GOLD",
+    "grams": 0.134,
+    "ratePaisePerGram": 745000,
+    "totalPaise": 100000,
+    "quoteType": "BUY",
+    "secondsRemaining": 120
+  }
+}
+```
+
+### `GET /api/v1/digigold/wallet`
+Fetches customer's physical vault balance in grams, live market valuation, unrealized P&L, and regulatory disclaimer status.
+
+### `POST /api/v1/digigold/wallet/disclaimer`
+Customer one-time acceptance of bullion vault regulatory disclaimer.
+```json
+{ "accepted": true }
+```
+
+### `POST /api/v1/digigold/buy`
+Executes digital bullion purchase using valid locked quote. Credits grams to `customer_metal_wallets` and appends an entry to append-only `wallet_ledger`.
+
+### `POST /api/v1/digigold/sell`
+Executes digital bullion sell. Debits grams from wallet, appends to `wallet_ledger`, and submits a sell payout request for UPI or bank credit.
+```json
+{
+  "quoteId": "QUOTE-GOLD-...",
+  "grams": 0.500,
+  "payoutChannel": "UPI",
+  "payoutDetails": "customer@okhdfcbank"
+}
+```
+
+### `GET /api/v1/digigold/ledger`
+Paginated audit trail of customer's digital metal transactions (BUY, SELL, SIP, REFUND).
+
+### `POST /api/v1/digigold/sips`
+Starts an automated Systematic Investment Plan (SIP) in gold or silver.
+```json
+{
+  "metal": "GOLD",
+  "amountPaise": 100000,
+  "frequency": "MONTHLY"
+}
+```
+
+### `GET /api/v1/digigold/sips`
+Lists all active and past SIP plans for customer.
+
+### `PATCH /api/v1/digigold/sips/{id}/status?status=PAUSED|ACTIVE|CANCELLED`
+Updates Gold SIP status.
+
+### `GET /api/v1/digigold/admin/payouts`
+Staff endpoint to view customer liquidation payout review queue.
+
+### `POST /api/v1/digigold/admin/payouts/{id}/review`
+Staff review action: `APPROVE`, `PROCESS` (with bank reference), or `REJECT` (with reason; refunds metal back to vault).
+
 

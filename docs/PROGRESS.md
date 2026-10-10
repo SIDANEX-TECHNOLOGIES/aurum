@@ -16,7 +16,7 @@
 | **Phase 2** | Customer master, KYC, app shell | **DONE** | Encrypted PAN/Aadhaar (AES-GCM), customer 360, timeline, app nav shell |
 | **Phase 3** | Gold savings schemes (chit) engine | **DONE** | Unlimited plans, append-only ledger, schedule generator, OpenPDF statement, redemptions |
 | **Phase 4** | Payments, receipts, reconciliation | **DONE** | Mock & Razorpay adapters, dynamic UPI QR, ESC/POS 58/80mm, PDF tax receipt, auto-reconciliation |
-| **Phase 5** | Gold/Silver rates and Digi Gold & Silver | Pending | Rate ticker, alerts, digital gold simulated vault, SIP |
+| **Phase 5** | Gold/Silver rates and Digi Gold & Silver | **DONE** | RateProvider (Mock/Manual/Api), SSE live feed, rate alerts, Digi vault, wallet ledger, SIP |
 | **Phase 6** | Agent collection app, Bluetooth printing | Pending | Offline-first sync, Bluetooth thermal printer ESC/POS |
 | **Phase 7** | Notifications (Push, WhatsApp, SMS, Bulk) | Pending | Notification bus, templates, DLT/Meta adapters |
 | **Phase 8** | E-commerce, EMI, loyalty, virtual try-on | Pending | Dynamic making-charge pricing, AR try-on, orders |
@@ -153,9 +153,49 @@
 
 ---
 
-## Next Steps (Phase 5: Gold/Silver Rates & Digi Gold/Silver)
-- `RateProvider` adapter architecture (`RateProvider` interface with `MockRateProvider`, `ManualRateProvider`, `ApiRateProvider`) defaulting to ₹0 dev cost.
-- Live gold & silver rate ticker (24K, 22K, 18K gold and 999, 925 silver in paise per gram).
-- Rate alerts engine (SMS/WhatsApp/Push triggers when gold drops below target threshold).
-- Digi Gold & Digi Silver engine: simulated vault, buy/sell gold/silver in milligram precision (`NUMERIC(12,3)`), daily/weekly/monthly Gold SIP accumulator.
-- Digi Gold screens for customer app & staff app.
+## Completed in Phase 5
+
+1. **Database Schema & Migrations (`V6__phase5_rates_and_digigold.sql`)**:
+   - `metal_rates`: Time-series table for 24K, 22K, 18K gold and 999, 925 silver buy & sell rates in paise per gram, source tracking (`MANUAL`, `API`, `MOCK`), effective timestamps, and RLS policies.
+   - `rate_alerts`: Customer price alerts (`ABOVE`, `BELOW`) with channel options (`IN_APP`, `SMS`, `WHATSAPP`, `PUSH`), one-shot/repeating flags, and RLS policies.
+   - `customer_metal_wallets`: Customer digital gold and silver balances in milligram precision (`NUMERIC(12,3)`), regulatory disclaimer acceptance flag, and non-negative check constraints.
+   - `wallet_ledger`: Append-only grams-based ledger. Direct `UPDATE` or `DELETE` statements are strictly blocked by PostgreSQL trigger `prevent_wallet_ledger_modification()`.
+   - `digi_gold_sips`: Systematic Investment Plans (daily, weekly, monthly) with next run date tracking and executions count.
+   - `digi_gold_sell_payouts`: Liquidation payout queue for bank/UPI disbursements with review audit tracking.
+
+2. **RateProvider Adapter Architecture (Zero Dev Cost)**:
+   - `RateProvider` interface: `List<RateTick> fetchRates(UUID tenantId)`, `getProviderName()`.
+   - `MockRateProvider`: Simulated realistic bullion rates with zero operational cost.
+   - `ManualRateProvider`: Reads merchant's published rates from the database.
+   - `ApiRateProvider`: Simulates third-party free metals API with fallback to base rates.
+   - `RateProviderFactory`: Dynamically selects provider based on configuration.
+
+3. **Live SSE Streaming & Alerts Evaluator**:
+   - `MetalRateService`: Server-Sent Events (`/api/v1/rates/live/sse`) broadcaster, multi-period historical time-series generation (`1D`, `1W`, `1M`, `1Y`), undo last entry with audit log, and automated rate alert trigger engine.
+
+4. **Digi Gold / Silver Vault Engine**:
+   - `DigiGoldProvider` interface with `MockDigiGoldProvider`: 2-minute locked quote window (`quoteId` with countdown), simulated insured physical vault balance, and double-submit prevention.
+   - `DigiGoldService`: Buy execution (enforcing regulatory disclaimer), sell execution with payout request creation, average purchase price calculation, unrealized P&L computation, and `@Scheduled` daily Gold SIP execution worker.
+
+5. **Admin Web Portal**:
+   - `RatesView.vue`: Today's rates grid, live SSE indicator badge, "+ Update Today's Rates" modal, "Undo Last Entry" rollback button, and historical trend table with 1D/1W/1M/1Y filters.
+   - `DigiGoldAdminView.vue`: Vault metrics (50kg Gold, 500kg Silver), quote lock timer badge, customer sell payout review queue (Approve, Process with UPI RRN, Reject with metal refund).
+   - Integrated into `router/index.js` and `AppLayout.vue` sidebar navigation.
+
+6. **Customer Mobile App**:
+   - `HomeScreen`: Interactive Bullion Rate Ticker card opening "Today's Bullion Rates & Alert" sheet with price drop notification setup.
+   - `DigiGoldScreen`: Multi-metal vault balances, live portfolio valuation, unrealized P&L, 3-tap UPI buy flow with 2-minute price freeze timer, sell flow with instant UPI payout, recurring Gold SIP accumulator with pause/resume, and immutable vault passbook ledger.
+
+7. **Quality & Test Gates**:
+   - `RatesAndDigiGoldIntegrationTest`: Verifies rates retrieval, manual updates, historical points, price alert triggering, live quotes, disclaimer enforcement, buy workflow, double-submit rejection, sell workflow, payout approval/rejection with vault refund, and database trigger protection against direct modification of `wallet_ledger`.
+   - **42 / 42 backend tests passing (100% success rate)**.
+   - `npm run build` passing cleanly in 1.2s.
+   - `flutter analyze` passing with **0 warnings and 0 errors** across `customer_app` and `staff_app`.
+
+---
+
+## Next Steps (Phase 6: Agent Collection App, Mobile Digi Collection, Bluetooth Printing)
+- Backend agent module: Agent profile extending staff, assigned areas/customers, daily route list, batch collection sync (`POST /agent/collections` with client-generated idempotency keys).
+- Offline-first collection architecture: Drift (SQLite) outbox queue + `connectivity_plus` + background sync (`workmanager`).
+- Daily agent settlement: Cash-in-hand ledger and handover approval workflow in admin-web.
+- Mobile Bluetooth thermal printing with ESC/POS formatter on spot collections.

@@ -151,7 +151,9 @@ import {
   UserCheck,
   BookOpen,
   Gift,
-  CreditCard
+  CreditCard,
+  TrendingUp,
+  Coins
 } from 'lucide-vue-next'
 
 const router = useRouter()
@@ -168,6 +170,8 @@ const allNavItems = [
   { path: '/enrolments', label: 'Chit Enrolments', icon: BookOpen, roles: ['*'] },
   { path: '/redemptions', label: 'Redemptions', icon: Gift, roles: ['*'] },
   { path: '/payments', label: 'Payments & Receipts', icon: CreditCard, roles: ['*'] },
+  { path: '/rates', label: 'Bullion Rates', icon: TrendingUp, roles: ['*'] },
+  { path: '/digigold', label: 'Digi Gold Vault', icon: Coins, roles: ['*'] },
   { path: '/staff', label: 'Staff Directory', icon: Users, roles: ['OWNER', 'BRANCH_MANAGER'] },
   { path: '/branches', label: 'Branches', icon: Building2, roles: ['OWNER'] },
   { path: '/roles', label: 'Roles & RBAC', icon: ShieldCheck, roles: ['OWNER'] },

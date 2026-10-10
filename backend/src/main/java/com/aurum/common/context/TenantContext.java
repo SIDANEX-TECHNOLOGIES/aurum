@@ -23,6 +23,14 @@ public final class TenantContext {
         return CURRENT_TENANT_ID.get();
     }
 
+    public static UUID getRequiredTenantId() {
+        UUID id = CURRENT_TENANT_ID.get();
+        if (id == null) {
+            throw new IllegalStateException("Tenant context is required but not set");
+        }
+        return id;
+    }
+
     public static String getTenantCode() {
         return CURRENT_TENANT_CODE.get();
     }

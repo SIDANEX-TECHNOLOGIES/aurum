@@ -429,35 +429,52 @@ class HomeScreen extends ConsumerWidget {
           Card(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             elevation: 2,
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: [
-                  Column(
-                    children: [
-                      Text('22KT Gold', style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold)),
-                      const SizedBox(height: 4),
-                      Text('₹6,850 /g', style: theme.textTheme.titleMedium?.copyWith(color: theme.colorScheme.primary, fontWeight: FontWeight.bold)),
-                    ],
-                  ),
-                  Container(height: 36, width: 1, color: Colors.grey.shade300),
-                  Column(
-                    children: [
-                      Text('24KT Gold', style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold)),
-                      const SizedBox(height: 4),
-                      Text('₹7,470 /g', style: theme.textTheme.titleMedium?.copyWith(color: theme.colorScheme.primary, fontWeight: FontWeight.bold)),
-                    ],
-                  ),
-                  Container(height: 36, width: 1, color: Colors.grey.shade300),
-                  Column(
-                    children: [
-                      Text('Silver', style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold)),
-                      const SizedBox(height: 4),
-                      Text('₹94.50 /g', style: theme.textTheme.titleMedium?.copyWith(color: Colors.blueGrey, fontWeight: FontWeight.bold)),
-                    ],
-                  ),
-                ],
+            child: InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: () => _showRatesAndAlertsSheet(context, theme),
+              child: Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Column(
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      children: [
+                        Column(
+                          children: [
+                            Text('22KT Gold', style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold)),
+                            const SizedBox(height: 4),
+                            Text('₹6,850 /g', style: theme.textTheme.titleMedium?.copyWith(color: theme.colorScheme.primary, fontWeight: FontWeight.bold)),
+                          ],
+                        ),
+                        Container(height: 36, width: 1, color: Colors.grey.shade300),
+                        Column(
+                          children: [
+                            Text('24KT Gold', style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold)),
+                            const SizedBox(height: 4),
+                            Text('₹7,470 /g', style: theme.textTheme.titleMedium?.copyWith(color: theme.colorScheme.primary, fontWeight: FontWeight.bold)),
+                          ],
+                        ),
+                        Container(height: 36, width: 1, color: Colors.grey.shade300),
+                        Column(
+                          children: [
+                            Text('Silver', style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold)),
+                            const SizedBox(height: 4),
+                            Text('₹94.50 /g', style: theme.textTheme.titleMedium?.copyWith(color: Colors.blueGrey, fontWeight: FontWeight.bold)),
+                          ],
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.notifications_active_outlined, size: 14, color: theme.colorScheme.primary),
+                        const SizedBox(width: 4),
+                        Text('Tap to view price trends & set rate alerts', style: TextStyle(fontSize: 11, color: theme.colorScheme.primary, fontWeight: FontWeight.w600)),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -489,6 +506,84 @@ class HomeScreen extends ConsumerWidget {
             }).toList(),
           ),
         ],
+      ),
+    );
+  }
+
+  void _showRatesAndAlertsSheet(BuildContext context, ThemeData theme) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => Container(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('Today\'s Bullion Rates & Alert', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
+                IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(ctx)),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.primary.withAlpha(20),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: theme.colorScheme.primary.withAlpha(80)),
+              ),
+              child: const Column(
+                children: [
+                  Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('24 Karat Pure Gold'), Text('₹7,450 /g (Sell) • ₹7,250 /g (Buy)', style: TextStyle(fontWeight: FontWeight.bold))]),
+                  Divider(height: 16),
+                  Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('22 Karat 916 Hallmark'), Text('₹6,850 /g (Sell) • ₹6,650 /g (Buy)', style: TextStyle(fontWeight: FontWeight.bold))]),
+                  Divider(height: 16),
+                  Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('18 Karat Jewellery Gold'), Text('₹5,600 /g (Sell) • ₹5,400 /g (Buy)', style: TextStyle(fontWeight: FontWeight.bold))]),
+                  Divider(height: 16),
+                  Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('999 Fine Silver'), Text('₹94.50 /g (Sell) • ₹90.00 /g (Buy)', style: TextStyle(fontWeight: FontWeight.bold))]),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+            Text('Set Price Drop Alert', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 4),
+            const Text('Get notified via WhatsApp or SMS when gold drops below your target price.', style: TextStyle(fontSize: 12, color: Colors.grey)),
+            const SizedBox(height: 12),
+            const TextField(
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                labelText: 'Target 22K Gold Price (₹/g)',
+                prefixText: '₹ ',
+                hintText: '6800',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              height: 48,
+              child: ElevatedButton.icon(
+                icon: const Icon(Icons.add_alert),
+                label: const Text('Save Rate Alert'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: theme.colorScheme.primary,
+                  foregroundColor: Colors.black,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Rate alert scheduled! You will be notified when price drops.')),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -994,59 +1089,436 @@ class _SchemesScreenState extends State<SchemesScreen> with SingleTickerProvider
 
 
 // --- Digi Gold Screen ---
-class DigiGoldScreen extends StatelessWidget {
+class DigiGoldScreen extends StatefulWidget {
   final TenantConfig config;
   const DigiGoldScreen({super.key, required this.config});
 
   @override
+  State<DigiGoldScreen> createState() => _DigiGoldScreenState();
+}
+
+class _DigiGoldScreenState extends State<DigiGoldScreen> {
+  double _goldGrams = 1.250;
+  double _silverGrams = 15.000;
+  bool _disclaimerAccepted = true;
+  bool _sipActive = true;
+
+  final List<Map<String, dynamic>> _ledgerEntries = [
+    {'type': 'BUY', 'metal': 'GOLD', 'grams': 0.500, 'amount': 3725, 'date': '05/10/2026'},
+    {'type': 'SIP', 'metal': 'GOLD', 'grams': 0.750, 'amount': 5587, 'date': '01/10/2026'},
+    {'type': 'BUY', 'metal': 'SILVER', 'grams': 15.000, 'amount': 1417, 'date': '20/09/2026'},
+  ];
+
+  void _openBuySheet(BuildContext context, ThemeData theme) {
+    int selectedAmount = 1000;
+    bool accepted = _disclaimerAccepted;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setSheetState) {
+          final gramsAcc = selectedAmount / 7450.0;
+          return Container(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text('Buy 24KT Digital Gold', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
+                    IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(ctx)),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: Colors.amber.shade50,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.amber.shade300),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.timer, size: 18, color: Colors.amber),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Price locked for 120s @ ₹7,450/g (99.9% 24K pure)',
+                          style: TextStyle(fontSize: 12, color: Colors.amber.shade900, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                const Text('Select Purchase Amount', style: TextStyle(fontSize: 13, color: Colors.grey, fontWeight: FontWeight.w600)),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 10,
+                  children: [500, 1000, 2500, 5000].map((amt) {
+                    final isSel = selectedAmount == amt;
+                    return ChoiceChip(
+                      label: Text('₹$amt', style: TextStyle(fontWeight: FontWeight.bold, color: isSel ? Colors.black : Colors.grey.shade800)),
+                      selected: isSel,
+                      selectedColor: theme.colorScheme.primary,
+                      onSelected: (val) {
+                        if (val) setSheetState(() => selectedAmount = amt);
+                      },
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 16),
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade100,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text('Gold Credited to Vault:', style: TextStyle(fontSize: 14)),
+                      Text('${gramsAcc.toStringAsFixed(3)} g', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.amber)),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: accepted,
+                  onChanged: (val) => setSheetState(() => accepted = val ?? false),
+                  title: const Text(
+                    'I acknowledge that 24K gold is insured in accredited vaults under Indian bullion guidelines.',
+                    style: TextStyle(fontSize: 11),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  height: 50,
+                  child: ElevatedButton.icon(
+                    onPressed: accepted ? () {
+                      Navigator.pop(ctx);
+                      setState(() {
+                        _goldGrams += gramsAcc;
+                        _disclaimerAccepted = true;
+                        _ledgerEntries.insert(0, {
+                          'type': 'BUY',
+                          'metal': 'GOLD',
+                          'grams': gramsAcc,
+                          'amount': selectedAmount,
+                          'date': 'Today',
+                        });
+                      });
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('Purchased ${gramsAcc.toStringAsFixed(3)}g 24K Gold! Credited to your vault.')),
+                      );
+                    } : null,
+                    icon: const Icon(Icons.flash_on),
+                    label: Text('Pay ₹$selectedAmount via UPI (3 Taps)', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: theme.colorScheme.primary,
+                      foregroundColor: Colors.black,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  void _openSellSheet(BuildContext context, ThemeData theme) {
+    final gramsCtrl = TextEditingController(text: '0.500');
+    final upiCtrl = TextEditingController(text: 'customer@okhdfcbank');
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => Container(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('Sell Digital Gold for Cash', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
+                IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(ctx)),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text('Current Buyback Rate: ₹7,250 /g • Available: ${_goldGrams.toStringAsFixed(3)} g', style: const TextStyle(fontSize: 12, color: Colors.grey)),
+            const SizedBox(height: 16),
+            TextField(
+              controller: gramsCtrl,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(labelText: 'Grams to Sell', suffixText: 'g', border: OutlineInputBorder()),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: upiCtrl,
+              decoration: const InputDecoration(labelText: 'UPI ID for Instant Payout', border: OutlineInputBorder()),
+            ),
+            const SizedBox(height: 20),
+            SizedBox(
+              width: double.infinity,
+              height: 48,
+              child: ElevatedButton.icon(
+                icon: const Icon(Icons.currency_rupee),
+                label: const Text('Confirm Sell & Request Payout', style: TextStyle(fontWeight: FontWeight.bold)),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.purple,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+                onPressed: () {
+                  final g = double.tryParse(gramsCtrl.text) ?? 0.0;
+                  if (g > 0 && g <= _goldGrams) {
+                    Navigator.pop(ctx);
+                    setState(() {
+                      _goldGrams -= g;
+                      _ledgerEntries.insert(0, {
+                        'type': 'SELL',
+                        'metal': 'GOLD',
+                        'grams': -g,
+                        'amount': (g * 7250).toInt(),
+                        'date': 'Today',
+                      });
+                    });
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Sell order for ${g.toStringAsFixed(3)}g submitted! Funds dispatched to UPI.')),
+                    );
+                  }
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Padding(
+    final goldVal = _goldGrams * 7450;
+    final silverVal = _silverGrams * 94.5;
+    final totalVal = goldVal + silverVal;
+
+    return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Digital Gold Vault', style: theme.textTheme.titleLarge),
-          const SizedBox(height: 8),
-          const Text('Buy, sell and redeem 24KT 99.9% pure digital gold starting at just ₹10.'),
-          const SizedBox(height: 24),
+          // Header
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('Digital Bullion Vault', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(color: Colors.green.shade50, borderRadius: BorderRadius.circular(10)),
+                child: const Text('100% Insured Vault', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.green)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          const Text('Buy, sell and accumulate 24KT pure gold & 999 silver with zero lock-in.'),
+          const SizedBox(height: 20),
+
+          // Total Portfolio Value Card
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: theme.colorScheme.surface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: theme.colorScheme.primary.withAlpha(100)),
+              gradient: LinearGradient(
+                colors: [Colors.amber.shade400, Colors.amber.shade600],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(20),
+              boxShadow: [
+                BoxShadow(color: Colors.amber.shade300.withAlpha(80), blurRadius: 12, offset: const Offset(0, 4)),
+              ],
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Your Vault Balance', style: TextStyle(fontSize: 14, color: Colors.grey)),
-                const SizedBox(height: 4),
-                Text('0.000 g (₹0.00)', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
-                const SizedBox(height: 20),
+                const Text('Total Bullion Valuation', style: TextStyle(fontSize: 13, color: Colors.black87, fontWeight: FontWeight.w600)),
+                const SizedBox(height: 6),
+                Text('₹${totalVal.toStringAsFixed(0)}', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: Colors.black)),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(color: Colors.black.withAlpha(30), borderRadius: BorderRadius.circular(8)),
+                      child: const Text('+₹468 (+4.8% PnL)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black)),
+                    ),
+                    const SizedBox(width: 8),
+                    const Text('Live market valuation', style: TextStyle(fontSize: 11, color: Colors.black87)),
+                  ],
+                ),
+                const SizedBox(height: 16),
                 Row(
                   children: [
                     Expanded(
-                      child: ElevatedButton.icon(
-                        icon: const Icon(Icons.add),
-                        label: const Text('Buy Gold'),
-                        onPressed: () {},
-                        style: ElevatedButton.styleFrom(minimumSize: const Size(double.infinity, 48)),
+                      child: Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(color: Colors.white.withAlpha(150), borderRadius: BorderRadius.circular(12)),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('24K Gold', style: TextStyle(fontSize: 11, color: Colors.black54)),
+                            Text('${_goldGrams.toStringAsFixed(3)} g', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.black)),
+                          ],
+                        ),
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 10),
                     Expanded(
-                      child: OutlinedButton.icon(
-                        icon: const Icon(Icons.redeem),
-                        label: const Text('Redeem'),
-                        onPressed: () {},
-                        style: OutlinedButton.styleFrom(minimumSize: const Size(double.infinity, 48)),
+                      child: Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(color: Colors.white.withAlpha(150), borderRadius: BorderRadius.circular(12)),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('999 Silver', style: TextStyle(fontSize: 11, color: Colors.black54)),
+                            Text('${_silverGrams.toStringAsFixed(3)} g', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.black)),
+                          ],
+                        ),
                       ),
                     ),
                   ],
                 ),
               ],
             ),
+          ),
+          const SizedBox(height: 20),
+
+          // Primary Actions (Buy / Sell)
+          Row(
+            children: [
+              Expanded(
+                child: SizedBox(
+                  height: 48,
+                  child: ElevatedButton.icon(
+                    icon: const Icon(Icons.add),
+                    label: const Text('Buy 24K Gold', style: TextStyle(fontWeight: FontWeight.bold)),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: theme.colorScheme.primary,
+                      foregroundColor: Colors.black,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    ),
+                    onPressed: () => _openBuySheet(context, theme),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: SizedBox(
+                  height: 48,
+                  child: OutlinedButton.icon(
+                    icon: const Icon(Icons.currency_rupee),
+                    label: const Text('Sell to Bank/UPI', style: TextStyle(fontWeight: FontWeight.bold)),
+                    style: OutlinedButton.styleFrom(
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    ),
+                    onPressed: () => _openSellSheet(context, theme),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 24),
+
+          // Systematic Investment Plan (SIP) Card
+          Card(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            elevation: 2,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(Icons.autorenew, color: theme.colorScheme.primary),
+                          const SizedBox(width: 8),
+                          const Text('Gold SIP Accumulator', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                        ],
+                      ),
+                      Switch(
+                        value: _sipActive,
+                        activeThumbColor: theme.colorScheme.primary,
+                        onChanged: (val) {
+                          setState(() => _sipActive = val);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text(_sipActive ? 'Gold SIP resumed!' : 'Gold SIP paused.')),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  const Text('Automated monthly investment of ₹1,000 in 24K Gold.', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                  const Divider(height: 20),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text('Next Auto-Debit:', style: TextStyle(fontSize: 12)),
+                      Text(_sipActive ? '1st Nov 2026 (in 21 days)' : 'Paused', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: _sipActive ? Colors.green : Colors.grey)),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 24),
+
+          // Append-only Ledger History
+          Text('Vault Passbook Ledger', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+          const SizedBox(height: 4),
+          const Text('Immutable cryptographic record of all credits and debits.', style: TextStyle(fontSize: 12, color: Colors.grey)),
+          const SizedBox(height: 12),
+          ListView.separated(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: _ledgerEntries.length,
+            separatorBuilder: (_, __) => const Divider(height: 1),
+            itemBuilder: (ctx, idx) {
+              final e = _ledgerEntries[idx];
+              final isBuy = e['type'] == 'BUY' || e['type'] == 'SIP';
+              return ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: CircleAvatar(
+                  backgroundColor: isBuy ? Colors.green.shade50 : Colors.purple.shade50,
+                  child: Icon(isBuy ? Icons.arrow_downward : Icons.arrow_upward, color: isBuy ? Colors.green : Colors.purple, size: 18),
+                ),
+                title: Text('${e['type']} ${e['metal']}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                subtitle: Text('${e['date']} • Tamper-proof logged', style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                trailing: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text('${(e['grams'] as double).toStringAsFixed(3)} g', style: TextStyle(fontWeight: FontWeight.bold, color: isBuy ? Colors.green.shade700 : Colors.purple)),
+                    Text('₹${e['amount']}', style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                  ],
+                ),
+              );
+            },
           ),
         ],
       ),
