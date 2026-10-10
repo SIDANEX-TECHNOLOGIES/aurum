@@ -15,7 +15,7 @@
 | **Phase 1** | Multi-tenancy, white-label engine, auth, staff | **DONE** | RLS policies, feature flags, OTP & staff login, staff master, RBAC |
 | **Phase 2** | Customer master, KYC, app shell | **DONE** | Encrypted PAN/Aadhaar (AES-GCM), customer 360, timeline, app nav shell |
 | **Phase 3** | Gold savings schemes (chit) engine | **DONE** | Unlimited plans, append-only ledger, schedule generator, OpenPDF statement, redemptions |
-| **Phase 4** | Payments, receipts, reconciliation | Pending | Mock & Razorpay adapters, thermal & PDF receipts, webhooks |
+| **Phase 4** | Payments, receipts, reconciliation | **DONE** | Mock & Razorpay adapters, dynamic UPI QR, ESC/POS 58/80mm, PDF tax receipt, auto-reconciliation |
 | **Phase 5** | Gold/Silver rates and Digi Gold & Silver | Pending | Rate ticker, alerts, digital gold simulated vault, SIP |
 | **Phase 6** | Agent collection app, Bluetooth printing | Pending | Offline-first sync, Bluetooth thermal printer ESC/POS |
 | **Phase 7** | Notifications (Push, WhatsApp, SMS, Bulk) | Pending | Notification bus, templates, DLT/Meta adapters |
@@ -116,8 +116,46 @@
 
 ---
 
-## Next Steps (Phase 4)
-- Payment Gateway Adapter Architecture: `PaymentGateway` interface with `MockPaymentGateway` (₹0 dev cost default) and `RazorpayPaymentGateway`.
-- UPI Deep-Link Intent and Dynamic QR Generation.
-- Thermal ESC/POS Receipt Formatter and PDF Tax Receipts.
-- Auto-reconciliation worker and webhook verification.
+## Completed in Phase 4
+
+1. **Database Schema & Migrations (`V5__phase4_payments_reconciliation.sql`)**:
+   - `payment_transactions`: Multi-tenant transaction records with order ID, payment ID, gateway reference, gateway (`MOCK`, `RAZORPAY`, `CASH`, `UPI_MANUAL`), method (`UPI`, `CARD`, `NETBANKING`, `CASH`), amount in paise (`BIGINT`), status (`PENDING`, `SUCCESS`, `FAILED`, `REFUNDED`, `RECONCILED`), metadata JSONB, receipt number (`RCP-YYYY-00001`), and PostgreSQL Row-Level Security (RLS) policies.
+   - `payment_reconciliation_logs`: Multi-tenant reconciliation audit trail (`AUTO`, `MANUAL`, `WEBHOOK`), matched status, notes, timestamps, and RLS policies.
+   - Indexes on `(tenant_id, order_id)`, `(tenant_id, payment_id)`, `(tenant_id, status)`, and `(tenant_id, created_at)`.
+
+2. **Payment Gateway Adapter Architecture (Zero Dev Cost)**:
+   - `PaymentGateway` interface: `createOrder`, `verifyPayment`, `fetchPaymentDetails`.
+   - `MockPaymentGateway`: Zero operational cost default implementation for development, CI/CD, and local testing.
+   - `RazorpayPaymentGateway`: RFC 2104 HMAC SHA-256 signature verification, Order API client.
+   - `PaymentGatewayFactory`: Selects active gateway dynamically per tenant configuration or request override.
+
+3. **Dynamic UPI QR & Deep Links**:
+   - `UpiPaymentService`: Builds standard NPCI UPI intent strings (`upi://pay?pa=...&pn=...&am=...&cu=INR&tn=...`), generates QR code PNG Base64 data URI using ZXing, and prepares app-specific deep links (`gpay://upi/pay`, `phonepe://pay`, `paytmmp://pay`).
+
+4. **Thermal Receipt & PDF Tax Invoice Services**:
+   - `ReceiptPrinterService`: Standard ESC/POS binary command generation for 58mm (2-inch) and 80mm (3-inch) Bluetooth/USB thermal printers, including initialization (`ESC @`), center alignment (`ESC a 1`), bold text (`ESC E 1`), line dividers, and paper cut (`GS V 66 0`); plus high-contrast ASCII slip preview.
+   - `PaymentInvoicePdfService`: Official GST tax receipt PDF generation using OpenPDF with SAC code `9971`, breakdown of instalment vs taxes, customer code, and immutable ledger timestamp.
+
+5. **Payment Orchestration & Auto-Reconciliation**:
+   - `PaymentService`: Idempotent order creation, gateway signature verification, automatic chit instalment schedule update + `scheme_ledger_entry` ledger append when linked to `enrolmentId`, webhook processing, staff manual reconciliation, and nightly `@Scheduled` auto-reconciliation job.
+   - `PaymentController` & `PaymentWebhookController`: Full REST API with OpenAPI specifications.
+
+6. **Admin Web Portal**:
+   - `PaymentsView.vue`: Transactions directory with status filters (`ALL`, `SUCCESS`, `PENDING`, `RECONCILED`, `FAILED`), dynamic UPI QR generator modal with live simulated payment confirmation, ESC/POS thermal receipt viewer modal with 58mm/80mm toggle and Bluetooth printer trigger, and direct PDF tax receipt download.
+   - Integrated into `router/index.js` and `AppLayout.vue` sidebar navigation.
+
+7. **Quality & Test Gates**:
+   - `ReceiptPrinterServiceTest`: Validates ESC/POS control sequences, paper cut bytes, and ASCII line formatting.
+   - `PaymentEngineIntegrationTest`: Verifies order creation, UPI QR generation, signature verification, automatic chit instalment recording and ledger appending, webhook processing, manual reconciliation, and RLS tenant data isolation.
+   - **37 / 37 backend tests passing (100% success rate)**.
+   - `npm run build` passing cleanly.
+   - `flutter analyze` passing with **0 warnings and 0 errors**.
+
+---
+
+## Next Steps (Phase 5: Gold/Silver Rates & Digi Gold/Silver)
+- `RateProvider` adapter architecture (`RateProvider` interface with `MockRateProvider`, `ManualRateProvider`, `ApiRateProvider`) defaulting to ₹0 dev cost.
+- Live gold & silver rate ticker (24K, 22K, 18K gold and 999, 925 silver in paise per gram).
+- Rate alerts engine (SMS/WhatsApp/Push triggers when gold drops below target threshold).
+- Digi Gold & Digi Silver engine: simulated vault, buy/sell gold/silver in milligram precision (`NUMERIC(12,3)`), daily/weekly/monthly Gold SIP accumulator.
+- Digi Gold screens for customer app & staff app.

@@ -268,4 +268,81 @@ Customer self-service view of their own passbook and ledger entries.
 ### `POST /api/v1/schemes/my-schemes/{id}/redeem`
 Customer self-service redemption request.
 
+---
+
+## 7. Payments, Receipts & Reconciliation Endpoints
+*Requires JWT Bearer Header: `Authorization: Bearer <accessToken\>` (except public webhooks)*
+
+### `POST /api/v1/payments/orders`
+Creates an idempotent payment order across configured gateway adapter (`MOCK` or `RAZORPAY`), generating order ID, receipt number, dynamic UPI QR PNG data URI, and deep links (GPay, PhonePe, Paytm).
+```json
+{
+  "amountPaise": 500000,
+  "currency": "INR",
+  "gateway": "MOCK",
+  "paymentMethod": "UPI",
+  "enrolmentId": "...",
+  "customerId": "...",
+  "instalmentNumber": 2,
+  "customerNote": "Chit Instalment #2",
+  "customerPhone": "9840123456"
+}
+```
+**Response:**
+```json
+{
+  "success": true,
+  "data": {
+    "orderId": "order_mock_1728612345_1234",
+    "amountPaise": 500000,
+    "currency": "INR",
+    "gateway": "MOCK",
+    "status": "PENDING",
+    "receiptNumber": "RCP-2026-00001",
+    "upiIntentUri": "upi://pay?pa=aurum.demo@okhdfcbank&pn=Demo+Jewellers&am=5000.00&cu=INR&tn=RCP-2026-00001",
+    "upiQrCodeBase64": "data:image/png;base64,iVBORw0KGgo...",
+    "deepLinks": {
+      "gpay": "gpay://upi/pay?pa=...",
+      "phonepe": "phonepe://pay?pa=...",
+      "paytm": "paytmmp://pay?pa=..."
+    }
+  }
+}
+```
+
+### `POST /api/v1/payments/verify`
+Verifies gateway payment signature (RFC 2104 HMAC SHA-256 for Razorpay or mock confirmation). Automatically marks linked chit instalment schedule as `PAID` and appends an immutable entry to `scheme_ledger_entry`.
+```json
+{
+  "orderId": "order_mock_1728612345_1234",
+  "paymentId": "pay_mock_1728612345_9999",
+  "signature": "simulated_mock_signature_...",
+  "gateway": "MOCK"
+}
+```
+
+### `GET /api/v1/payments/transactions`
+Lists payment transactions with pagination and optional status filter (`?status=SUCCESS|PENDING|RECONCILED|FAILED`).
+
+### `GET /api/v1/payments/transactions/{id}`
+Fetches payment transaction details, gateway metadata, and audit status.
+
+### `GET /api/v1/payments/transactions/{id}/receipt/thermal?paperWidthMm=58|80`
+Generates ESC/POS command byte stream (Base64 encoded) for 58mm (2-inch) or 80mm (3-inch) Bluetooth/USB thermal printers, including initialization, alignment, bold titles, line dividers, and paper cut (`GS V 66 0`), alongside high-contrast ASCII plain text slip preview.
+
+### `GET /api/v1/payments/transactions/{id}/receipt/pdf`
+Downloads OpenPDF official GST tax invoice with SAC code `9971`, customer details, jewellery store branding, GST breakdown, and tamper-proof ledger timestamp.
+
+### `POST /api/v1/payments/transactions/{id}/reconcile`
+Staff action to manually reconcile or dispute a transaction.
+```json
+{
+  "action": "RECONCILE",
+  "notes": "Verified against bank settlement file"
+}
+```
+
+### `POST /api/v1/public/payments/webhooks/{gateway}`
+Public webhook receiver for asynchronous gateway events (e.g., `payment.captured`). Idempotent and updates internal transactions and chit ledgers accordingly.
+
 

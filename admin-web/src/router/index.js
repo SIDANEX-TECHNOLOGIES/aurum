@@ -14,6 +14,7 @@ import KycReviewView from '../views/KycReviewView.vue'
 import EnrolmentsView from '../views/EnrolmentsView.vue'
 import ChitDetailsView from '../views/ChitDetailsView.vue'
 import RedemptionsView from '../views/RedemptionsView.vue'
+import PaymentsView from '../views/PaymentsView.vue'
 import { useAuthStore } from '../stores/auth'
 
 const routes = [
@@ -75,6 +76,12 @@ const routes = [
         name: 'redemptions',
         component: RedemptionsView,
         meta: { title: 'Redemption Vouchers', breadcrumbs: ['Home', 'Gold Schemes', 'Redemptions'] }
+      },
+      {
+        path: 'payments',
+        name: 'payments',
+        component: PaymentsView,
+        meta: { title: 'Payments & Receipts', breadcrumbs: ['Home', 'Payments & Receipts'] }
       },
       {
         path: 'staff',
