@@ -952,6 +952,99 @@ Downloads comma-separated values (CSV) export for spreadsheet analysis.
 ### `GET /api/v1/reports/schedules` & `POST /api/v1/reports/schedules`
 Manages automated daily, weekly, or monthly report delivery via email.
 
+---
+
+## 13. Support Ticketing, Knowledge Base FAQs, Multi-Tenant Health & DPDP Act Privacy (Phase 12)
+
+### `GET /api/v1/support/tickets`
+Fetches a paginated list of support tickets for the tenant.
+- Query parameters:
+  - `status` (optional): `OPEN`, `IN_PROGRESS`, `WAITING_ON_CUSTOMER`, `RESOLVED`, `CLOSED`
+  - `page` (default 0), `size` (default 20)
+
+### `POST /api/v1/support/tickets`
+Creates a support ticket with automated SLA timer calculation based on priority:
+- `URGENT`: 4 hours SLA
+- `HIGH`: 8 hours SLA
+- `MEDIUM`: 24 hours SLA
+- `LOW`: 48 hours SLA
+
+```json
+{
+  "customerId": "8a09b21a-...",
+  "customerName": "Sivasarathy V",
+  "customerPhone": "9876543210",
+  "category": "PAYMENTS",
+  "priority": "URGENT",
+  "subject": "UPI debited but chit instalment receipt not generated",
+  "description": "Paid ₹5,000 for Swarna 11 month chit instalment 4 via PhonePe. Bank debited but app still shows pending."
+}
+```
+
+### `GET /api/v1/support/tickets/{id}`
+Returns complete ticket details and full conversation message thread.
+
+### `POST /api/v1/support/tickets/{id}/messages`
+Appends a conversation message to the ticket thread:
+- Query parameters: `senderType` (`STAFF` or `CUSTOMER`), `senderName`, `senderId`
+```json
+{
+  "message": "Payment verified via bank gateway reference. Chit passbook ledger has been updated."
+}
+```
+
+### `PUT /api/v1/support/tickets/{id}/status?status={status}`
+Updates ticket lifecycle status (e.g. `IN_PROGRESS` -> `RESOLVED`).
+
+### `POST /api/v1/support/tickets/{id}/rate?rating={1-5}`
+Allows the customer to submit a CSAT (Customer Satisfaction) star rating upon resolution.
+
+### `GET /api/v1/support/faqs`
+Retrieves in-app help knowledge base FAQs for customer Flutter apps and web portal:
+- Query parameters: `category` (optional)
+
+### `POST /api/v1/support/faqs`
+Admin creates a new FAQ entry:
+```json
+{
+  "category": "SCHEME_PASSBOOK",
+  "question": "How do I redeem my matured savings chit?",
+  "answer": "Once all 11 monthly instalments are completed, navigate to the Redeem tab in the Aurum app or visit your flagship branch to select your favourite jewellery piece.",
+  "displayOrder": 1
+}
+```
+
+### `DELETE /api/v1/support/faqs/{id}`
+Soft deletes or removes an in-app FAQ entry.
+
+### `POST /api/v1/support/privacy/requests`
+Submits a customer privacy data request under the **Digital Personal Data Protection (DPDP) Act 2023** and GDPR:
+- Request types: `EXPORT_DATA` (Right to Portability) or `DELETE_ACCOUNT` (Right to Erasure)
+```json
+{
+  "customerId": "8a09b21a-...",
+  "requestType": "EXPORT_DATA",
+  "reason": "Personal records archiving"
+}
+```
+
+### `GET /api/v1/support/privacy/requests`
+Lists privacy and data export requests for compliance auditing.
+
+### `POST /api/v1/support/privacy/requests/{id}/process?approved=true`
+Processes the privacy data request: generates export JSON dump or approves account erasure.
+
+### `GET /api/v1/super-admin/tenants/health`
+Super Admin multi-tenant operational telemetry endpoint:
+Returns platform-wide metrics across all jeweller instances:
+- Tenant metadata: ID, Code, Name, Plan (`ENTERPRISE`, `PRO`, `STARTER`), Status
+- Activity telemetry: Total customers, active chit passbooks, invoice volume, gross revenue in paise
+- Support health: Open tickets count, urgent tickets count, SLA compliance percentage
+- Quota tracking: Catalog product count, catalog quota limit, quota utilization %
+- Feature adoption: Enabled feature flags list
+- Last observed activity timestamp
+
+
 
 
 

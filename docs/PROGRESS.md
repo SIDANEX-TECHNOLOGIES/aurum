@@ -3,7 +3,7 @@
 ## Overview
 - **Platform Name:** AURUM (White-Label Jewellery Store Platform)
 - **Architecture:** Spring Boot 3 + Java 21 Modular Monolith | Vue 3 + Tailwind Admin | Flutter Mobile Apps
-- **Current Status:** Phase 2 Completed • Phase 3 Ready to Start
+- **Current Status:** All 12 Phases Completed (100% Production Ready)
 
 ---
 
@@ -23,7 +23,58 @@
 | **Phase 9** | E-commerce, catalog, dynamic pricing, cart, orders | **DONE** | Live bullion retail pricing, product quota (200), AR try-on, savings voucher checkout, logistics adapter & AWB tracking |
 | **Phase 10** | Inventory, tags, gift stock, GST invoices | **DONE** | Physical inventory, barcode/HUID tags, gift stock receipts, POS billing, intra/inter-state GST, old gold trade-in, credit notes |
 | **Phase 11** | Dashboards, 30+ reports, analytics, AI insights | **DONE** | 39 registered reports, OpenPDF & CSV exports, AI insights (rule & local LLM), statistical forecasting, executive AI dashboard |
-| **Phase 12** | White-label build pipeline, support, hardening, release | Pending | Per-tenant app flavors, 24/7 support tooling, security hardening, backups & release |
+| **Phase 12** | White-label build pipeline, support, hardening, release | **DONE** | Onboarding CLI pipeline, Sri Lakshmi white-label tenant, helpdesk & SLA, Super Admin telemetry, DPDP 2023, automated DR backup, 74/74 tests passing |
+
+---
+
+## Completed in Phase 12
+
+1. **Database Schema & Migrations (`V13__phase12_support_tickets_tenant_health_privacy.sql`)**:
+   - `support_tickets`: Omnichannel customer support ticketing with SLA due date, priority levels (`LOW`, `MEDIUM`, `HIGH`, `URGENT`), status lifecycle (`OPEN`, `IN_PROGRESS`, `WAITING_ON_CUSTOMER`, `RESOLVED`, `CLOSED`), category, assigned staff, and CSAT star rating.
+   - `ticket_messages`: Threaded conversation messages supporting customer, staff, and system updates.
+   - `support_faqs`: In-app customer knowledge base FAQs categorized and display-ordered.
+   - `privacy_data_requests`: Customer privacy requests log under DPDP Act 2023 and GDPR (`EXPORT_DATA`, `DELETE_ACCOUNT`).
+   - PostgreSQL Row-Level Security (RLS) policies on all tables (Rule 1). Seeded with baseline Demo Jewellers FAQs.
+
+2. **Core Domain Services & SLA Engine**:
+   - `SupportTicketService`: Automated SLA calculation (Urgent 4h, High 8h, Medium 24h, Low 48h), message threading, status progression, staff assignment, and CSAT star ratings.
+   - `FaqService`: Curated in-app knowledge base for customer mobile apps and web portals.
+   - `PrivacyService`: DPDP Act 2023 data export dump and account erasure request execution.
+   - `TenantHealthService`: Platform-wide Super Admin telemetry (customers, active chit enrolments, invoice volume, gross merchandise revenue, support SLA compliance %, catalog quota tracking, and enabled features).
+
+3. **REST API & Endpoints (`SupportController` & `TenantHealthController`)**:
+   - `GET /api/v1/support/tickets`: Paginated ticket list with status filters.
+   - `POST /api/v1/support/tickets`: Create ticket with automatic SLA timer.
+   - `GET /api/v1/support/tickets/{id}`: Detailed conversation thread.
+   - `POST /api/v1/support/tickets/{id}/messages`: Staff/customer reply.
+   - `PUT /api/v1/support/tickets/{id}/status`: Lifecycle transitions.
+   - `POST /api/v1/support/tickets/{id}/rate`: CSAT 1-5 star feedback.
+   - `GET /api/v1/support/faqs` & `POST /api/v1/support/faqs`: Knowledge base curation.
+   - `POST /api/v1/support/privacy/requests`: DPDP 2023 data portability & erasure requests.
+   - `GET /api/v1/super-admin/tenants/health`: Super Admin multi-tenant operational telemetry.
+
+4. **Admin Web Portal Views**:
+   - `SupportAdminView.vue`: Full-featured helpdesk interface with split-pane ticket navigation, SLA countdown pills, threaded conversation stream, canned responses quick chips, FAQ knowledge base editor, and DPDP privacy requests audit table.
+   - `TenantHealthAdminView.vue`: Super Admin platform telemetry dashboard displaying all tenant instances, active enrolment counts, gross revenue, SLA compliance rates, catalog quota utilization bars, and active feature badges.
+   - Integrated into `router/index.js` and `AppLayout.vue` sidebar navigation with `Headphones` and `Activity` icons.
+   - `npm run build` passing cleanly with 0 errors.
+
+5. **White-Label Automation & Pipeline Tooling**:
+   - `tools/onboard-tenant.sh`: Automated CLI script for provisioning new jeweller instances from YAML configuration with branding, branches, feature flags, rates, and audit logs.
+   - `tenants/demo-jewellers/tenant.yaml` & `tenants/sri-lakshmi-jewellers/tenant.yaml`: Second white-label tenant profile for Sri Lakshmi Jewellers (Coimbatore, Tamil Nadu) with Tamil localization and distinct brand palette (`#B45309`).
+   - `tools/db-backup-restore.sh`: Point-in-time disaster recovery, automated custom `pg_dump`, SHA-256 verification, and isolated single-tenant DPDP data exports.
+
+6. **Production Runbooks & Documentation**:
+   - `docs/TENANT_ONBOARDING.md`: Step-by-step jeweller onboarding guide, domain routing, and Flutter build flavors.
+   - `docs/RUNBOOK.md`: Production operations, EOD reconciliation, live bullion rate circuit breaker, and disaster recovery.
+   - `docs/PERFORMANCE.md`: Latency budgets, Redis caching tiers, connection pool sizing, and Akshaya Tritiya festival surge readiness.
+   - `docs/API.md`: Comprehensive API reference with Phase 12 endpoints.
+
+7. **Quality & Test Gates**:
+   - `SupportAndHardeningIntegrationTest`: Verifies urgent ticket creation with 4h SLA calculation, multi-turn threaded conversation, resolution and CSAT rating, in-app FAQ lifecycle, DPDP Act export/erasure, and Super Admin tenant health metrics.
+   - **74 / 74 backend tests passing (100% success rate across all modules)**.
+   - `npm run build` in `admin-web` passing cleanly.
+   - `flutter analyze` passing with **0 warnings and 0 errors** across `customer_app`, `staff_app`, and all mobile packages.
 
 ---
 

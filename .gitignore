@@ -31,3 +31,9 @@ mobile/**/.packages
 mobile/**/build/
 mobile/**/.pub-cache/
 mobile/**/.pub/
+
+# Backups
+backups/
+*.dump
+*.sha256
+

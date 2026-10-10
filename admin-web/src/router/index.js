@@ -26,6 +26,8 @@ import InventoryAdminView from '../views/InventoryAdminView.vue'
 import InvoicingAdminView from '../views/InvoicingAdminView.vue'
 import GiftsAdminView from '../views/GiftsAdminView.vue'
 import ReportsView from '../views/ReportsView.vue'
+import SupportAdminView from '../views/SupportAdminView.vue'
+import TenantHealthAdminView from '../views/TenantHealthAdminView.vue'
 import { useAuthStore } from '../stores/auth'
 
 const routes = [
@@ -183,6 +185,18 @@ const routes = [
         name: 'features',
         component: FeaturesView,
         meta: { title: 'Feature Toggles', breadcrumbs: ['Home', 'Tenant', 'Features'], requiredRole: ['OWNER'] }
+      },
+      {
+        path: 'support',
+        name: 'support',
+        component: SupportAdminView,
+        meta: { title: 'Support & Helpdesk', breadcrumbs: ['Home', 'Support & Helpdesk'] }
+      },
+      {
+        path: 'tenant-health',
+        name: 'tenant-health',
+        component: TenantHealthAdminView,
+        meta: { title: 'Platform Health', breadcrumbs: ['Home', 'Platform Health'], requiredRole: ['OWNER', 'SUPER_ADMIN'] }
       },
       {
         path: 'settings',

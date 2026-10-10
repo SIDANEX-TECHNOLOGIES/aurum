@@ -161,7 +161,9 @@ import {
   Package,
   ScanBarcode,
   Receipt,
-  FileBarChart
+  FileBarChart,
+  Headphones,
+  Activity
 } from 'lucide-vue-next'
 
 const router = useRouter()
@@ -189,6 +191,8 @@ const allNavItems = [
   { path: '/loyalty', label: 'Loyalty & Rewards', icon: Award, roles: ['*'] },
   { path: '/catalog', label: 'E-Commerce Catalog', icon: ShoppingBag, roles: ['*'] },
   { path: '/orders', label: 'Orders & Logistics', icon: Package, roles: ['*'] },
+  { path: '/support', label: 'Support & Helpdesk', icon: Headphones, roles: ['*'] },
+  { path: '/tenant-health', label: 'Platform Telemetry', icon: Activity, roles: ['OWNER', 'SUPER_ADMIN'] },
   { path: '/staff', label: 'Staff Directory', icon: Users, roles: ['OWNER', 'BRANCH_MANAGER'] },
   { path: '/branches', label: 'Branches', icon: Building2, roles: ['OWNER'] },
   { path: '/roles', label: 'Roles & RBAC', icon: ShieldCheck, roles: ['OWNER'] },

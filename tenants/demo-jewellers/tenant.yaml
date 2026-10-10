@@ -1,0 +1,65 @@
+# AURUM White-Label Tenant Configuration
+# Tenant: Demo Jewellers (Default Sandbox)
+
+tenant:
+  id: "00000000-0000-0000-0000-000000000001"
+  code: "demo-jewellers"
+  name: "Demo Jewellers"
+  legalName: "Demo Jewellers Private Limited"
+  gstin: "33AAAAA0000A1Z5"
+  pan: "AAAAA0000A"
+  plan: "ENTERPRISE"
+  status: "ACTIVE"
+  contact:
+    email: "contact@demojewellers.com"
+    phone: "+919876543210"
+    website: "https://demojewellers.aurum.gold"
+
+branding:
+  displayName: "Demo Jewellers"
+  tagline: "Purity & Trust Since 1985"
+  logoUrl: "/branding/demo-jewellers/logo.svg"
+  faviconUrl: "/branding/demo-jewellers/favicon.ico"
+  primaryColor: "#D97706"
+  secondaryColor: "#78350F"
+  accentColor: "#F59E0B"
+  fontFamily: "Inter, sans-serif"
+  appTitle: "Demo Jewellers Gold Chit & Bullion"
+
+features:
+  - CHIT_SCHEMES
+  - GOLD_RATE_LOCK
+  - DIGI_GOLD
+  - PHYSICAL_INVENTORY
+  - POS_BILLING
+  - FIELD_COLLECTIONS
+  - LOYALTY_REWARDS
+  - E_COMMERCE_CATALOG
+  - OMNICHANNEL_NOTIFICATIONS
+  - AI_EXECUTIVE_INSIGHTS
+  - SUPPORT_TICKETING
+
+adapters:
+  paymentGateway: "MOCK" # MOCK, RAZORPAY, CASHFREE
+  smsSender: "MOCK"      # MOCK, FAST2SMS, MSG91
+  whatsAppSender: "MOCK" # MOCK, META_WHATSAPP
+  emailSender: "MOCK"    # MOCK, SMTP, SES
+  rateProvider: "MOCK"   # MOCK, IBJA_API, MANUAL
+  digiGoldProvider: "MOCK"
+  logisticsProvider: "MOCK"
+  insightsProvider: "RULE_BASED" # RULE_BASED, OLLAMA
+
+localization:
+  defaultLocale: "en"
+  supportedLocales:
+    - "en"
+    - "ta"
+    - "hi"
+  currency: "INR"
+  numberFormat: "en-IN"
+
+quotas:
+  maxProducts: 500
+  maxBranches: 10
+  maxStaff: 50
+  maxCustomers: 50000

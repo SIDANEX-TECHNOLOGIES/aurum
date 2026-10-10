@@ -1,0 +1,78 @@
+# AURUM White-Label Tenant Configuration
+# Tenant: Sri Lakshmi Jewellers (Coimbatore, Tamil Nadu)
+
+tenant:
+  id: "22222222-2222-2222-2222-222222222222"
+  code: "sri-lakshmi-jewellers"
+  name: "Sri Lakshmi Jewellers"
+  legalName: "Sri Lakshmi Thanga Maaligai Pvt Ltd"
+  gstin: "33AABCS1429B1ZX"
+  pan: "AABCS1429B"
+  plan: "PRO"
+  status: "ACTIVE"
+  contact:
+    email: "support@srilakshmijewellers.in"
+    phone: "+919443210987"
+    website: "https://srilakshmi.aurum.gold"
+
+branding:
+  displayName: "Sri Lakshmi Thanga Maaligai"
+  tagline: "தூய தங்கம் • பாரம்பரிய நம்பிக்கை • 1972 முதல்"
+  logoUrl: "/branding/sri-lakshmi/logo.svg"
+  faviconUrl: "/branding/sri-lakshmi/favicon.ico"
+  primaryColor: "#B45309"
+  secondaryColor: "#451A03"
+  accentColor: "#FBBF24"
+  fontFamily: "Outfit, sans-serif"
+  appTitle: "ஸ்ரீ லக்ஷ்மி தங்க மாளிகை - தங்க சேமிப்பு திட்டம்"
+
+features:
+  - CHIT_SCHEMES
+  - GOLD_RATE_LOCK
+  - DIGI_GOLD
+  - PHYSICAL_INVENTORY
+  - POS_BILLING
+  - FIELD_COLLECTIONS
+  - LOYALTY_REWARDS
+  - E_COMMERCE_CATALOG
+  - OMNICHANNEL_NOTIFICATIONS
+  - SUPPORT_TICKETING
+
+adapters:
+  paymentGateway: "MOCK"
+  smsSender: "MOCK"
+  whatsAppSender: "MOCK"
+  emailSender: "MOCK"
+  rateProvider: "MOCK"
+  digiGoldProvider: "MOCK"
+  logisticsProvider: "MOCK"
+  insightsProvider: "RULE_BASED"
+
+localization:
+  defaultLocale: "ta"
+  supportedLocales:
+    - "ta"
+    - "en"
+  currency: "INR"
+  numberFormat: "en-IN"
+
+quotas:
+  maxProducts: 250
+  maxBranches: 3
+  maxStaff: 20
+  maxCustomers: 20000
+
+initialSeed:
+  branch:
+    name: "Cross Cut Road Flagship Showroom"
+    code: "SLJ-CBE-01"
+    address: "142 Cross Cut Road, Gandhipuram, Coimbatore, Tamil Nadu 641012"
+    phone: "+914222456789"
+  schemes:
+    - code: "SLJ-SWARNA-11"
+      name: "Swarna Viruksham 11-Month Chit"
+      calculationType: "WEIGHT_BASED"
+      totalMonths: 11
+      monthlyMinPaise: 200000 # ₹2,000
+      bonusType: "MAKING_CHARGE_WAIVER"
+      description: "Pay 11 monthly instalments, get 100% VA & making charge waiver on 22KT jewellery."
