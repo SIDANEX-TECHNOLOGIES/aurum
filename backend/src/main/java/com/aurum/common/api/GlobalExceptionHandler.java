@@ -34,6 +34,19 @@ public class GlobalExceptionHandler {
         return problemDetail;
     }
 
+    @ExceptionHandler(com.aurum.tenant.service.FeatureNotEnabledException.class)
+    public ProblemDetail handleFeatureNotEnabledException(com.aurum.tenant.service.FeatureNotEnabledException ex) {
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(
+                HttpStatus.FORBIDDEN,
+                ex.getMessage()
+        );
+        problemDetail.setTitle("Feature Disabled");
+        problemDetail.setType(URI.create("https://aurum.dev/errors/feature-disabled"));
+        problemDetail.setProperty("featureKey", ex.getFeatureKey().name());
+        problemDetail.setProperty("timestamp", Instant.now());
+        return problemDetail;
+    }
+
     @ExceptionHandler(IllegalArgumentException.class)
     public ProblemDetail handleIllegalArgumentException(IllegalArgumentException ex) {
         ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(

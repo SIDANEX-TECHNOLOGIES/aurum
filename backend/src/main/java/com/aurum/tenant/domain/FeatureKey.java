@@ -1,0 +1,25 @@
+package com.aurum.tenant.domain;
+
+public enum FeatureKey {
+    GOLD_SCHEMES,
+    DIGI_GOLD,
+    DIGI_SILVER,
+    RATE_ALERTS,
+    ECOMMERCE,
+    VIRTUAL_TRYON,
+    AGENT_COLLECTION,
+    BLUETOOTH_PRINT,
+    WHATSAPP,
+    SMS,
+    EMAIL,
+    PUSH,
+    EMI,
+    LOYALTY,
+    GIFT_INVENTORY,
+    INCENTIVES,
+    TAG_PRINT,
+    GST_INVOICING,
+    AI_INSIGHTS,
+    BULK_MESSAGING,
+    PRODUCT_LIMIT
+}

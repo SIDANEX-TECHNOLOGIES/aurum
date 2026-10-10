@@ -24,6 +24,15 @@ class TenantServiceTest {
     @Mock
     private TenantRepository tenantRepository;
 
+    @Mock
+    private com.aurum.tenant.repo.TenantBrandingRepository brandingRepository;
+
+    @Mock
+    private com.aurum.tenant.repo.TenantFeatureRepository featureRepository;
+
+    @Mock
+    private com.aurum.tenant.repo.TenantDomainRepository domainRepository;
+
     @InjectMocks
     private TenantService tenantService;
 

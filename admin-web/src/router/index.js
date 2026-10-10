@@ -3,11 +3,24 @@ import AppLayout from '../layouts/AppLayout.vue'
 import DashboardView from '../views/DashboardView.vue'
 import SchemesView from '../views/SchemesView.vue'
 import SettingsView from '../views/SettingsView.vue'
+import StaffView from '../views/StaffView.vue'
+import BranchesView from '../views/BranchesView.vue'
+import RolesView from '../views/RolesView.vue'
+import FeaturesView from '../views/FeaturesView.vue'
+import LoginView from '../views/LoginView.vue'
+import { useAuthStore } from '../stores/auth'
 
 const routes = [
   {
+    path: '/login',
+    name: 'login',
+    component: LoginView,
+    meta: { public: true, title: 'Sign In' }
+  },
+  {
     path: '/',
     component: AppLayout,
+    meta: { requiresAuth: true },
     children: [
       {
         path: '',
@@ -22,16 +35,71 @@ const routes = [
         meta: { title: 'Gold Schemes', breadcrumbs: ['Home', 'Gold Schemes'] }
       },
       {
+        path: 'staff',
+        name: 'staff',
+        component: StaffView,
+        meta: { title: 'Staff Directory', breadcrumbs: ['Home', 'Staff & Access'], requiredRole: ['OWNER', 'BRANCH_MANAGER'] }
+      },
+      {
+        path: 'branches',
+        name: 'branches',
+        component: BranchesView,
+        meta: { title: 'Branch Management', breadcrumbs: ['Home', 'Branches'], requiredRole: ['OWNER'] }
+      },
+      {
+        path: 'roles',
+        name: 'roles',
+        component: RolesView,
+        meta: { title: 'Roles & Permissions', breadcrumbs: ['Home', 'Security', 'Roles'], requiredRole: ['OWNER'] }
+      },
+      {
+        path: 'features',
+        name: 'features',
+        component: FeaturesView,
+        meta: { title: 'Feature Toggles', breadcrumbs: ['Home', 'Tenant', 'Features'], requiredRole: ['OWNER'] }
+      },
+      {
         path: 'settings',
         name: 'settings',
         component: SettingsView,
         meta: { title: 'Tenant Settings', breadcrumbs: ['Home', 'Tenant Settings'] }
       }
     ]
+  },
+  {
+    path: '/:pathMatch(.*)*',
+    redirect: '/'
   }
 ]
 
 export const router = createRouter({
   history: createWebHistory(),
   routes
+})
+
+router.beforeEach((to, from, next) => {
+  const authStore = useAuthStore()
+
+  if (to.meta.public) {
+    if (authStore.isAuthenticated) {
+      return next('/')
+    }
+    return next()
+  }
+
+  // Check auth
+  if (!authStore.isAuthenticated) {
+    return next('/login')
+  }
+
+  // Check role restrictions
+  if (to.meta.requiredRole && Array.isArray(to.meta.requiredRole)) {
+    const currentRole = authStore.role
+    if (!to.meta.requiredRole.includes(currentRole) && currentRole !== 'OWNER' && currentRole !== 'SUPER_ADMIN') {
+      // Role not allowed: redirect to dashboard
+      return next('/')
+    }
+  }
+
+  next()
 })
