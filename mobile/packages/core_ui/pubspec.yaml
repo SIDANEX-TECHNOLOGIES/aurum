@@ -1,0 +1,18 @@
+name: core_ui
+description: Design system and dynamic tenant theming for AURUM Flutter apps
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+  flutter: ">=3.10.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  core_domain:
+    path: ../core_domain
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter

@@ -1,0 +1,33 @@
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment & Secrets
+.env
+*.env.local
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Backend (Gradle / Java)
+backend/.gradle/
+backend/build/
+backend/out/
+
+# Admin Web (Node / Vite)
+admin-web/node_modules/
+admin-web/dist/
+admin-web/.vite/
+
+# Mobile (Flutter / Dart)
+.dart_tool/
+mobile/.dart_tool/
+mobile/**/.dart_tool/
+mobile/**/.flutter-plugins
+mobile/**/.flutter-plugins-dependencies
+mobile/**/.packages
+mobile/**/build/
+mobile/**/.pub-cache/
+mobile/**/.pub/

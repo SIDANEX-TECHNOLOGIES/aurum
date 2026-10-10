@@ -1,0 +1,9 @@
+name: aurum_mobile_workspace
+description: Melos workspace for AURUM white-label customer and staff mobile apps
+publish_to: none
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dev_dependencies:
+  melos: ^8.9.0
