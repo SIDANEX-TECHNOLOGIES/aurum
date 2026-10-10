@@ -154,13 +154,59 @@
         </div>
       </div>
 
-      <!-- Tab 3: Schemes Placeholder (Phase 3) -->
-      <div v-if="activeTab === 'schemes'" class="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-3xl p-8 shadow-sm text-center">
-        <Layers class="w-12 h-12 text-amber-500 mx-auto mb-3 opacity-80" />
-        <h4 class="text-base font-bold text-gray-900 dark:text-white">Gold Savings Schemes (Phase 3)</h4>
-        <p class="text-xs text-gray-500 mt-1 max-w-md mx-auto">
-          Active chit schemes, instalment schedules, and passbook ledgers for this customer will be visible here in Phase 3.
-        </p>
+      <!-- Tab 3: Schemes Tab -->
+      <div v-if="activeTab === 'schemes'" class="space-y-4">
+        <div v-if="customerSchemes.length > 0" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div
+            v-for="s in customerSchemes"
+            :key="s.id"
+            class="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-3xl p-5 shadow-sm space-y-3"
+          >
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-xs font-bold text-amber-600 dark:text-amber-400">{{ s.enrolmentNumber }}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold" :class="s.status === 'ACTIVE' ? 'bg-emerald-50 text-emerald-600' : 'bg-amber-50 text-amber-600'">
+                {{ s.status }}
+              </span>
+            </div>
+            <div>
+              <h4 class="font-bold text-sm text-gray-900 dark:text-white">{{ s.planName }}</h4>
+              <p class="text-xs text-gray-400">{{ s.planType }} • {{ s.metal }}</p>
+            </div>
+            <div class="pt-2 border-t border-gray-100 dark:border-slate-800 grid grid-cols-3 gap-2 text-xs">
+              <div>
+                <span class="text-gray-400 block text-[10px]">Total Paid</span>
+                <span class="font-bold text-gray-900 dark:text-white">₹{{ (s.totalPaidPaise / 100).toLocaleString('en-IN') }}</span>
+              </div>
+              <div>
+                <span class="text-gray-400 block text-[10px]">Gold Weight</span>
+                <span class="font-bold text-amber-600 dark:text-amber-400">{{ s.totalWeightGrams ? `${s.totalWeightGrams}g` : '—' }}</span>
+              </div>
+              <div>
+                <span class="text-gray-400 block text-[10px]">Maturity</span>
+                <span class="font-medium text-gray-700 dark:text-slate-300">{{ s.maturityDate }}</span>
+              </div>
+            </div>
+            <div class="pt-2">
+              <router-link
+                :to="`/enrolments/${s.id}`"
+                class="w-full py-2 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 font-bold text-xs flex items-center justify-center gap-1 transition-colors"
+              >
+                Open Passbook Statement →
+              </router-link>
+            </div>
+          </div>
+        </div>
+        <div v-else class="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-3xl p-8 shadow-sm text-center">
+          <Layers class="w-10 h-10 text-gray-300 dark:text-slate-700 mx-auto mb-2" />
+          <h4 class="text-sm font-bold text-gray-700 dark:text-slate-300">No Chit Enrolments</h4>
+          <p class="text-xs text-gray-400 mt-1">This customer has not enrolled in any gold savings schemes yet.</p>
+          <router-link
+            to="/enrolments"
+            class="mt-3 inline-block px-4 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs shadow-sm"
+          >
+            + Enrol into Scheme
+          </router-link>
+        </div>
       </div>
 
       <!-- Tab 4: Digi Gold Placeholder (Phase 5) -->
@@ -205,6 +251,7 @@ import {
 
 const route = useRoute()
 const customerData = ref(null)
+const customerSchemes = ref([])
 const loading = ref(true)
 const activeTab = ref('timeline')
 const showKycModal = ref(false)
@@ -220,9 +267,15 @@ const tabs = [
 const loadCustomer360 = async () => {
   loading.value = true
   try {
-    const res = await axios.get(`/api/v1/customers/${route.params.id}/360`)
-    if (res.data?.success) {
-      customerData.value = res.data.data
+    const [res360, resSchemes] = await Promise.allSettled([
+      axios.get(`/api/v1/customers/${route.params.id}/360`),
+      axios.get(`/api/v1/schemes/customers/${route.params.id}/enrolments`)
+    ])
+    if (res360.status === 'fulfilled' && res360.value.data?.success) {
+      customerData.value = res360.value.data.data
+    }
+    if (resSchemes.status === 'fulfilled' && resSchemes.value.data?.success) {
+      customerSchemes.value = resSchemes.value.data.data || []
     }
   } catch (err) {
     console.error('Failed to load customer 360', err)

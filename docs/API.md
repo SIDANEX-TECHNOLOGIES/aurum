@@ -171,3 +171,101 @@ Compliance review action. Accepts `status: "VERIFIED" | "REJECTED"` and optional
 ### `GET /api/v1/customers/kyc/pending`
 Lists pending KYC verification submissions for back-office compliance queue.
 
+---
+
+## 4. Gold Savings Schemes (Chit) Engine Endpoints
+
+### `POST /api/v1/schemes/plans`
+Creates a new scheme plan (`AMOUNT_FIXED`, `AMOUNT_FLEXIBLE`, `WEIGHT_ACCUMULATION`).
+```json
+{
+  "name": "Swarna Nidhi 11-Month Gold Scheme",
+  "code": "SWARNA-11M",
+  "planType": "AMOUNT_FIXED",
+  "metal": "GOLD",
+  "durationMonths": 11,
+  "instalmentAmountPaise": 500000,
+  "dueDayRule": "JOIN_DATE_ANNIVERSARY",
+  "graceDays": 7,
+  "bonusRule": "JEWELLER_PAYS_LAST_INSTALMENT",
+  "bonusValue": 500000,
+  "maturityBenefitType": "VOUCHER"
+}
+```
+
+### `GET /api/v1/schemes/plans`
+Lists all scheme plans for the tenant. Accepts `?activeOnly=true`.
+
+### `GET /api/v1/schemes/plans/{id}`
+Fetches scheme plan details by ID.
+
+### `GET /api/v1/schemes/plans/{id}/preview-schedule`
+Generates live projected instalment schedules, total commitment, and bonus without persisting. Accepts `?startDate=2026-02-01&commitmentPaise=500000`.
+
+### `POST /api/v1/schemes/enrolments`
+Enrols a customer into a scheme plan, generates account serial number (`SN-YYYY-00001`), creates monthly schedules, and appends the initial `ENROLMENT` ledger entry.
+```json
+{
+  "schemePlanId": "...",
+  "customerId": "...",
+  "monthlyCommitmentPaise": 500000,
+  "nomineeName": "Lakshmi S",
+  "nomineeRelationship": "Spouse"
+}
+```
+
+### `GET /api/v1/schemes/enrolments`
+Paginated search for enrolments with optional status filter (`?status=ACTIVE`).
+
+### `GET /api/v1/schemes/enrolments/{id}`
+Fetches Chit 360 overview: enrolment instance, full instalment schedule with paid status, and chronological append-only ledger entries.
+
+### `GET /api/v1/schemes/enrolments/{id}/statement/pdf`
+Downloads official passbook statement PDF (OpenPDF format) with customer details, accumulated gold weight, and payment schedules.
+
+### `POST /api/v1/schemes/enrolments/{id}/payments`
+Records an instalment payment, updates schedule to `PAID`, converts to gold weight (milligram precision) if weight plan, updates balance, and appends an immutable `PAYMENT` ledger entry.
+```json
+{
+  "instalmentNumber": 1,
+  "amountPaise": 500000,
+  "metalRatePaisePerGram": 685000,
+  "paymentMode": "UPI",
+  "referenceId": "UPI-TXN-12345"
+}
+```
+
+### `POST /api/v1/schemes/enrolments/{id}/redeem`
+Initiates maturity redemption and issues a unique voucher code with QR verification token (`status: PENDING_APPROVAL`).
+
+### `GET /api/v1/schemes/vouchers/pending`
+Lists pending redemption vouchers for staff approval queue.
+
+### `POST /api/v1/schemes/vouchers/{id}/review`
+Staff approval or rejection of a redemption voucher. On approval (`ACTIVE`), appends `REDEMPTION` to ledger.
+
+### `POST /api/v1/schemes/vouchers/consume`
+Billing counter redemption: scans QR token or enters voucher code, marks voucher `CONSUMED`, closes chit account as `REDEEMED`, and appends `CLOSURE` to ledger.
+```json
+{
+  "tokenOrCode": "VOUCH-SWARNA-11M-8821",
+  "branchId": "..."
+}
+```
+
+### `GET /api/v1/schemes/vouchers/{id}/qr`
+Returns ZXing generated QR code PNG image for voucher verification.
+
+### `GET /api/v1/schemes/my-schemes`
+Customer self-service endpoint returning all chit enrolments for authenticated customer.
+
+### `POST /api/v1/schemes/my-schemes/enrol`
+Customer self-enrolment from mobile app.
+
+### `GET /api/v1/schemes/my-schemes/{id}`
+Customer self-service view of their own passbook and ledger entries.
+
+### `POST /api/v1/schemes/my-schemes/{id}/redeem`
+Customer self-service redemption request.
+
+

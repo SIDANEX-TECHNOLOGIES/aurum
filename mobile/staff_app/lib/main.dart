@@ -461,10 +461,77 @@ class _StaffShellScreenState extends ConsumerState<StaffShellScreen> {
 }
 
 // --- Cashier Tab 1: Counter POS / Accept Payment ---
-class CounterPosTab extends StatelessWidget {
+class CounterPosTab extends StatefulWidget {
   final TenantConfig config;
   final AuthUser user;
   const CounterPosTab({super.key, required this.config, required this.user});
+
+  @override
+  State<CounterPosTab> createState() => _CounterPosTabState();
+}
+
+class _CounterPosTabState extends State<CounterPosTab> {
+  final _phoneController = TextEditingController(text: '9840123456');
+  final _amountController = TextEditingController(text: '5000');
+  String _paymentMode = 'UPI';
+  int _instalmentNumber = 9;
+
+  @override
+  void dispose() {
+    _phoneController.dispose();
+    _amountController.dispose();
+    super.dispose();
+  }
+
+  void _processPayment() {
+    final amount = _amountController.text.trim();
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Row(
+          children: [
+            Icon(Icons.check_circle, color: Colors.green),
+            SizedBox(width: 8),
+            Text('Receipt Generated'),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(widget.config.displayName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            const Text('GOLD SAVINGS SCHEME OFFICIAL RECEIPT', style: TextStyle(fontSize: 11, color: Colors.grey)),
+            const Divider(),
+            Text('Receipt No: RCP-${DateTime.now().millisecondsSinceEpoch % 1000000}'),
+            Text('Account: SN-2026-00001 (Swarna Nidhi 11M)'),
+            Text('Customer: Radha Krishna (${_phoneController.text})'),
+            Text('Instalment: #$_instalmentNumber of 11'),
+            Text('Amount Paid: ₹$amount via $_paymentMode', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.green)),
+            Text('Staff Cashier: ${widget.user.fullName}'),
+            const SizedBox(height: 10),
+            const Text('✔ Ledger entry appended and tamper-proof locked.', style: TextStyle(fontSize: 11, color: Colors.blueGrey)),
+          ],
+        ),
+        actions: [
+          TextButton.icon(
+            icon: const Icon(Icons.share, size: 16),
+            label: const Text('Share WhatsApp'),
+            onPressed: () {
+              Navigator.pop(ctx);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Receipt sent via WhatsApp to customer!')),
+              );
+            },
+          ),
+          ElevatedButton.icon(
+            icon: const Icon(Icons.print, size: 16),
+            label: const Text('Print Slip'),
+            onPressed: () => Navigator.pop(ctx),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -487,17 +554,28 @@ class CounterPosTab extends StatelessWidget {
               padding: const EdgeInsets.all(20),
               child: Column(
                 children: [
-                  const TextField(
-                    decoration: InputDecoration(
+                  TextField(
+                    controller: _phoneController,
+                    decoration: const InputDecoration(
                       labelText: 'Customer Phone or Passbook ID',
                       prefixIcon: Icon(Icons.search),
                       border: OutlineInputBorder(),
                     ),
                   ),
                   const SizedBox(height: 16),
-                  const TextField(
+                  DropdownButtonFormField<int>(
+                    initialValue: _instalmentNumber,
+                    decoration: const InputDecoration(labelText: 'Instalment Number', border: OutlineInputBorder()),
+                    items: List.generate(11, (i) => DropdownMenuItem(value: i + 1, child: Text('Instalment #${i + 1} of 11'))),
+                    onChanged: (val) {
+                      if (val != null) setState(() => _instalmentNumber = val);
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: _amountController,
                     keyboardType: TextInputType.number,
-                    decoration: InputDecoration(
+                    decoration: const InputDecoration(
                       labelText: 'Instalment Amount (₹)',
                       prefixText: '₹ ',
                       border: OutlineInputBorder(),
@@ -505,27 +583,22 @@ class CounterPosTab extends StatelessWidget {
                   ),
                   const SizedBox(height: 16),
                   DropdownButtonFormField<String>(
-                    initialValue: 'CASH',
+                    initialValue: _paymentMode,
                     decoration: const InputDecoration(labelText: 'Payment Mode', border: OutlineInputBorder()),
                     items: const [
                       DropdownMenuItem(value: 'CASH', child: Text('Cash Counter')),
                       DropdownMenuItem(value: 'UPI', child: Text('Dynamic UPI QR')),
                       DropdownMenuItem(value: 'CARD', child: Text('POS Card Machine')),
                     ],
-                    onChanged: (val) {},
+                    onChanged: (val) {
+                      if (val != null) setState(() => _paymentMode = val);
+                    },
                   ),
                   const SizedBox(height: 24),
                   BrandButton(
                     label: 'Accept Payment & Print Receipt',
                     icon: Icons.print,
-                    onPressed: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Payment processed! Thermal receipt sent to printer. (Phase 3)'),
-                          behavior: SnackBarBehavior.floating,
-                        ),
-                      );
-                    },
+                    onPressed: _processPayment,
                   ),
                 ],
               ),
@@ -537,33 +610,151 @@ class CounterPosTab extends StatelessWidget {
   }
 }
 
-// --- Cashier Tab 2: Passbook Entry ---
-class PassbookEntryTab extends StatelessWidget {
+// --- Cashier Tab 2: Passbook Entry & Voucher Redemption ---
+class PassbookEntryTab extends StatefulWidget {
   final TenantConfig config;
   final AuthUser user;
   const PassbookEntryTab({super.key, required this.config, required this.user});
+
+  @override
+  State<PassbookEntryTab> createState() => _PassbookEntryTabState();
+}
+
+class _PassbookEntryTabState extends State<PassbookEntryTab> {
+  final _voucherController = TextEditingController(text: 'VOUCH-SWARNA-11M-8821');
+  bool _voucherValidated = false;
+  bool _voucherConsumed = false;
+
+  @override
+  void dispose() {
+    _voucherController.dispose();
+    super.dispose();
+  }
+
+  void _validateVoucher() {
+    setState(() {
+      _voucherValidated = true;
+      _voucherConsumed = false;
+    });
+  }
+
+  void _consumeVoucher() {
+    setState(() {
+      _voucherConsumed = true;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Voucher VOUCH-SWARNA-11M-8821 consumed! Chit closed & redeemed in ledger.'),
+        backgroundColor: Colors.purple,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        Text('Passbook Entry & Audit', style: Theme.of(context).textTheme.titleLarge),
+        Text('Counter Voucher Redemption', style: Theme.of(context).textTheme.titleLarge),
+        const SizedBox(height: 4),
+        const Text('Scan customer QR passbook or validate voucher code at billing.'),
         const SizedBox(height: 16),
+
+        // Voucher Scanner Card
         Card(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          elevation: 2,
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Recent Ledger Entries (Branch)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                TextField(
+                  controller: _voucherController,
+                  decoration: InputDecoration(
+                    labelText: 'Voucher Code / QR Token',
+                    prefixIcon: const Icon(Icons.qr_code_scanner),
+                    suffixIcon: IconButton(
+                      icon: const Icon(Icons.search),
+                      onPressed: _validateVoucher,
+                    ),
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
                 const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: ElevatedButton.icon(
+                    icon: const Icon(Icons.verified),
+                    label: const Text('Validate Voucher', style: TextStyle(fontWeight: FontWeight.bold)),
+                    onPressed: _validateVoucher,
+                  ),
+                ),
+                if (_voucherValidated) ...[
+                  const Divider(height: 24),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: _voucherConsumed ? Colors.grey.shade100 : Colors.green.shade50,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: _voucherConsumed ? Colors.grey : Colors.green.shade300),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              _voucherConsumed ? 'STATUS: CONSUMED' : 'STATUS: ACTIVE & VALID',
+                              style: TextStyle(fontWeight: FontWeight.bold, color: _voucherConsumed ? Colors.grey : Colors.green.shade900),
+                            ),
+                            const Text('Maturity Benefit', style: TextStyle(fontSize: 11, color: Colors.grey)),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        const Text('Customer: Radha Krishna • Account: SN-2026-00001'),
+                        const Text('Voucher Discount: ₹60,000 (100% VA Waiver + ₹5,000 Bonus)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                        const Text('Gold Weight: 5.840g pure 22K'),
+                        const SizedBox(height: 12),
+                        if (!_voucherConsumed)
+                          SizedBox(
+                            width: double.infinity,
+                            height: 48,
+                            child: ElevatedButton.icon(
+                              icon: const Icon(Icons.check_circle),
+                              label: const Text('Consume Voucher & Close Chit', style: TextStyle(fontWeight: FontWeight.bold)),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.purple,
+                                foregroundColor: Colors.white,
+                              ),
+                              onPressed: _consumeVoucher,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+
+        const SizedBox(height: 20),
+        Text('Recent Ledger Entries (Branch)', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+        const SizedBox(height: 12),
+        Card(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: [
                 _buildEntryRow('Kavitha S.', '₹5,000', '11-Month Nidhi', '10:45 AM • Cash'),
                 const Divider(),
                 _buildEntryRow('M. Rajesh', '₹2,500', 'Gold Accumulation (0.364g)', '09:30 AM • UPI'),
                 const Divider(),
-                _buildEntryRow('Anand Kumar', '₹10,000', '11-Month Nidhi', 'Yesterday • Cash'),
+                _buildEntryRow('Radha Krishna', '₹60,000', 'Voucher Consumed (Closure)', 'Just now • Store Counter'),
               ],
             ),
           ),

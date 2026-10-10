@@ -11,6 +11,9 @@ import LoginView from '../views/LoginView.vue'
 import CustomersView from '../views/CustomersView.vue'
 import CustomerDetailsView from '../views/CustomerDetailsView.vue'
 import KycReviewView from '../views/KycReviewView.vue'
+import EnrolmentsView from '../views/EnrolmentsView.vue'
+import ChitDetailsView from '../views/ChitDetailsView.vue'
+import RedemptionsView from '../views/RedemptionsView.vue'
 import { useAuthStore } from '../stores/auth'
 
 const routes = [
@@ -54,6 +57,24 @@ const routes = [
         name: 'schemes',
         component: SchemesView,
         meta: { title: 'Gold Schemes', breadcrumbs: ['Home', 'Gold Schemes'] }
+      },
+      {
+        path: 'enrolments',
+        name: 'enrolments',
+        component: EnrolmentsView,
+        meta: { title: 'Chit Enrolments', breadcrumbs: ['Home', 'Gold Schemes', 'Enrolments'] }
+      },
+      {
+        path: 'enrolments/:id',
+        name: 'chit-details',
+        component: ChitDetailsView,
+        meta: { title: 'Chit Passbook & Ledger', breadcrumbs: ['Home', 'Gold Schemes', 'Passbook'] }
+      },
+      {
+        path: 'redemptions',
+        name: 'redemptions',
+        component: RedemptionsView,
+        meta: { title: 'Redemption Vouchers', breadcrumbs: ['Home', 'Gold Schemes', 'Redemptions'] }
       },
       {
         path: 'staff',

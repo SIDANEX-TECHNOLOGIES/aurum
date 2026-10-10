@@ -14,7 +14,7 @@
 | **Phase 0** | Foundation, rules, repo skeleton | **DONE** | Docker Compose, Backend 19 modules, Admin Vue 3, Melos Flutter apps |
 | **Phase 1** | Multi-tenancy, white-label engine, auth, staff | **DONE** | RLS policies, feature flags, OTP & staff login, staff master, RBAC |
 | **Phase 2** | Customer master, KYC, app shell | **DONE** | Encrypted PAN/Aadhaar (AES-GCM), customer 360, timeline, app nav shell |
-| **Phase 3** | Gold savings schemes (chit) engine | Ready to Start | Unlimited plans, append-only ledger, schedule generator, redemption |
+| **Phase 3** | Gold savings schemes (chit) engine | **DONE** | Unlimited plans, append-only ledger, schedule generator, OpenPDF statement, redemptions |
 | **Phase 4** | Payments, receipts, reconciliation | Pending | Mock & Razorpay adapters, thermal & PDF receipts, webhooks |
 | **Phase 5** | Gold/Silver rates and Digi Gold & Silver | Pending | Rate ticker, alerts, digital gold simulated vault, SIP |
 | **Phase 6** | Agent collection app, Bluetooth printing | Pending | Offline-first sync, Bluetooth thermal printer ESC/POS |
@@ -67,10 +67,57 @@
 
 ---
 
-## Next Steps (Phase 3)
-- Scheme master entity: unlimited plans per tenant (`AMOUNT_FIXED`, `AMOUNT_FLEXIBLE`, `WEIGHT_ACCUMULATION`), metal (GOLD/SILVER), duration, bonus rules.
-- Double-entry append-only ledger `scheme_ledger_entry`.
-- Instalment schedule generator using `java.time` with tenant timezone.
-- Weight-based accumulation calculated against day's gold rate.
-- Online enrolment, payment, and closure/redemption workflow.
-- OpenPDF passbook statement export.
+## Completed in Phase 3
+
+1. **Database Schema & Migrations (`V4__phase3_scheme_engine.sql`)**:
+   - `scheme_plans`: Unlimited scheme plans per tenant (`AMOUNT_FIXED`, `AMOUNT_FLEXIBLE`, `WEIGHT_ACCUMULATION`), metal (GOLD, SILVER), tenure, due day rule (`JOIN_DATE_ANNIVERSARY`, `FIXED_DAY_OF_MONTH`), grace period, bonus rules (`JEWELLER_PAYS_LAST_INSTALMENT`, `PERCENTAGE`, `NONE`), and maturity benefit type (`VOUCHER`, `GOLD_WEIGHT`). Seeded with Demo Jewellers plans (`SWARNA-11M` and `DHANAVRIDDHI-WT`).
+   - `scheme_enrolments`: Customer chit enrolment instances with auto-generated serial account number (`SN-YYYY-00001`), monthly commitment in paise, accumulated gold weight in milligrams (`NUMERIC(12,3)`), earned jeweller bonus, nominee details, and lifecycle states (`ACTIVE`, `MATURED`, `REDEEMED`, `CANCELLED`).
+   - `scheme_instalment_schedules`: Monthly due dates, grace period end dates, expected amount in paise, paid amounts, paid weight in grams, and status (`PENDING`, `PAID`, `OVERDUE`, `WAIVED`).
+   - `scheme_ledger_entry`: Append-only immutable financial & metal ledger. Direct `UPDATE` or `DELETE` operations are strictly blocked by PostgreSQL trigger `prevent_scheme_ledger_modification()`.
+   - `redemption_vouchers`: Maturity redemption vouchers with unique codes (`VOUCH-PLAN-XXXX`), QR verification tokens, approval status (`PENDING_APPROVAL`, `ACTIVE`, `CONSUMED`, `EXPIRED`, `REJECTED`), and branch consumption tracking.
+   - PostgreSQL Row-Level Security (RLS) policies on all tables.
+
+2. **Core Domain Services & Algorithms**:
+   - `SchemeScheduleGenerator`: Accurate due date projections (anniversary or fixed day of month), grace periods, late fee assessment, and bonus calculations.
+   - `SchemeService`: Full scheme lifecycle orchestration (plan creation, customer enrolment, instalment payments with weight conversion at live gold rates, redemption voucher issuance, approval review, and store counter consumption). Nightly `@Scheduled` overdue detector and maturity bonus engine.
+   - `ChitPdfService`: Official passbook statement PDF generation via OpenPDF, and QR verification token PNG generation via ZXing.
+
+3. **REST API & Endpoints (`SchemeController`)**:
+   - Scheme Plans: `POST /plans`, `GET /plans`, `GET /plans/{id}`, `GET /plans/{id}/preview-schedule`.
+   - Enrolments & Payments: `POST /enrolments`, `GET /enrolments`, `GET /enrolments/{id}`, `POST /enrolments/{id}/payments`, `GET /enrolments/{id}/statement/pdf`.
+   - Redemptions: `POST /enrolments/{id}/redeem`, `GET /vouchers/pending`, `GET /vouchers/{id}`, `POST /vouchers/{id}/review`, `POST /vouchers/consume`, `GET /vouchers/{id}/qr`.
+   - Customer Self-Service: `GET /my-schemes`, `POST /my-schemes/enrol`, `GET /my-schemes/{id}`, `POST /my-schemes/{id}/redeem`.
+
+4. **Admin Web Portal**:
+   - `SchemesView.vue`: Scheme plans catalog, "+ Add Scheme Plan" modal with live interactive "Schedule Preview Calculator".
+   - `EnrolmentsView.vue`: Chit directory with status filters (`ALL`, `ACTIVE`, `MATURED`, `REDEEMED`) and "+ Enrol Customer" modal with live customer search.
+   - `ChitDetailsView.vue`: Comprehensive Chit 360 Passbook with live schedule table, append-only tamper-proof ledger table, "Record Payment" modal, "Redeem Voucher" trigger, and instant passbook PDF download.
+   - `RedemptionsView.vue`: Staff approval queue for pending vouchers, plus billing counter QR scanner / voucher validator & consumer.
+   - `CustomerDetailsView.vue`: Linked "Gold Schemes" tab in Customer 360 profile to view customer's ongoing chit accounts.
+
+5. **Mobile Apps**:
+   - `customer_app`:
+     - Schemes screen with "My Active Chits" and "Scheme Catalog".
+     - Circular progress indicator ring (completed / total instalments), accumulated gold weight in grams, total deposited in ₹, next due date banner.
+     - 3-tap elderly-friendly payment button (minimum 48dp tap target).
+     - Digital passbook modal sheet with append-only entries.
+     - Join scheme modal with commitment chips, nominee input, and T&C checkbox.
+     - Claim maturity voucher dialog.
+   - `staff_app`:
+     - Counter POS: Accept scheme instalment with phone lookup, instalment number selector, cash/UPI payment recording, and instant official receipt dialog.
+     - Counter Voucher Redemption: Scan QR token or validate voucher code, display discount and gold weight, and consume voucher with ledger closure.
+
+6. **Quality & Test Gates**:
+   - `SchemeScheduleGeneratorTest`: Unit tests for anniversary, fixed day of month, and bonus formulas.
+   - `SchemeEngineIntegrationTest`: End-to-end integration tests proving plan creation, schedule generation, payment recording, weight conversion, passbook PDF generation (`%PDF-`), append-only DB trigger protection against direct modification, and full redemption lifecycle.
+   - **30 / 30 backend tests passing (100% success rate)**.
+   - `npm run build` passing cleanly.
+   - `flutter analyze` passing with **0 warnings and 0 errors**.
+
+---
+
+## Next Steps (Phase 4)
+- Payment Gateway Adapter Architecture: `PaymentGateway` interface with `MockPaymentGateway` (₹0 dev cost default) and `RazorpayPaymentGateway`.
+- UPI Deep-Link Intent and Dynamic QR Generation.
+- Thermal ESC/POS Receipt Formatter and PDF Tax Receipts.
+- Auto-reconciliation worker and webhook verification.

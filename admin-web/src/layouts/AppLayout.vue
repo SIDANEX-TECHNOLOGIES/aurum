@@ -148,7 +148,9 @@ import {
   Sun,
   Moon,
   LogOut,
-  UserCheck
+  UserCheck,
+  BookOpen,
+  Gift
 } from 'lucide-vue-next'
 
 const router = useRouter()
@@ -161,7 +163,9 @@ const allNavItems = [
   { path: '/', label: 'Dashboard', icon: LayoutDashboard, roles: ['*'] },
   { path: '/customers', label: 'Customers', icon: UserCheck, roles: ['*'] },
   { path: '/kyc-reviews', label: 'KYC Reviews', icon: ShieldAlert, roles: ['OWNER', 'BRANCH_MANAGER'] },
-  { path: '/schemes', label: 'Gold Schemes', icon: Layers, roles: ['*'] },
+  { path: '/schemes', label: 'Scheme Plans', icon: Layers, roles: ['*'] },
+  { path: '/enrolments', label: 'Chit Enrolments', icon: BookOpen, roles: ['*'] },
+  { path: '/redemptions', label: 'Redemptions', icon: Gift, roles: ['*'] },
   { path: '/staff', label: 'Staff Directory', icon: Users, roles: ['OWNER', 'BRANCH_MANAGER'] },
   { path: '/branches', label: 'Branches', icon: Building2, roles: ['OWNER'] },
   { path: '/roles', label: 'Roles & RBAC', icon: ShieldCheck, roles: ['OWNER'] },
