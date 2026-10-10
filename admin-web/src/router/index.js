@@ -20,6 +20,8 @@ import DigiGoldAdminView from '../views/DigiGoldAdminView.vue'
 import AgentHandoversView from '../views/AgentHandoversView.vue'
 import NotificationsView from '../views/NotificationsView.vue'
 import LoyaltyView from '../views/LoyaltyView.vue'
+import CatalogAdminView from '../views/CatalogAdminView.vue'
+import OrdersAdminView from '../views/OrdersAdminView.vue'
 import { useAuthStore } from '../stores/auth'
 
 const routes = [
@@ -117,6 +119,18 @@ const routes = [
         name: 'loyalty',
         component: LoyaltyView,
         meta: { title: 'Loyalty & Rewards', breadcrumbs: ['Home', 'Loyalty & Rewards'] }
+      },
+      {
+        path: 'catalog',
+        name: 'catalog',
+        component: CatalogAdminView,
+        meta: { title: 'Product Catalog & Pricing', breadcrumbs: ['Home', 'E-Commerce', 'Catalog'] }
+      },
+      {
+        path: 'orders',
+        name: 'orders',
+        component: OrdersAdminView,
+        meta: { title: 'Orders & Logistics', breadcrumbs: ['Home', 'E-Commerce', 'Orders'] }
       },
       {
         path: 'staff',

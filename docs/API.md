@@ -643,6 +643,131 @@ Lists customer's digital scratch cards. Reward points are hidden (`0`) until scr
 ### `POST /api/v1/loyalty/scratch-cards/{cardId}/scratch?customerId={customerId}`
 Interactive scratch card action: reveals reward points and credits them immediately to customer's loyalty wallet.
 
+---
+
+## 9. E-Commerce Catalog & Pricing Engine
+
+### `GET /api/v1/catalog/categories`
+Lists all hierarchical jewellery store categories.
+
+### `POST /api/v1/catalog/categories`
+Creates a store category:
+```json
+{
+  "name": "Necklaces",
+  "slug": "necklaces",
+  "displayOrder": 1,
+  "active": true
+}
+```
+
+### `GET /api/v1/catalog/products`
+Paginated and filtered search of the jewellery catalog:
+- Query parameters: `categoryId`, `metal` (`GOLD`/`SILVER`), `purity` (`22K`/`24K`/`18K`/`999`), `search`, `page`, `size`.
+- Each product in the response includes a live dynamically calculated `livePrice` breakdown evaluated against today's published bullion rate.
+
+### `POST /api/v1/catalog/products`
+Creates a jewellery item. Enforces tenant's configured `PRODUCT_LIMIT` quota (default 200 items):
+```json
+{
+  "categoryId": "2e043fa2-...",
+  "name": "Royal Heritage Temple Necklace",
+  "sku": "SKU-NECK-001",
+  "metal": "GOLD",
+  "purity": "22K",
+  "grossWeightGrams": 28.500,
+  "stoneWeightGrams": 0.000,
+  "netWeightGrams": 28.500,
+  "makingChargeType": "PERCENTAGE",
+  "makingChargeValue": 12.0,
+  "stonePricePaise": 0,
+  "stockQuantity": 5,
+  "description": "Handcrafted 22K Lakshmi temple design with antique gold finish."
+}
+```
+
+### `GET /api/v1/catalog/products/{id}/price-breakdown`
+Returns real-time dynamic pricing breakdown using current live bullion rates:
+```json
+{
+  "productId": "481a91e2-...",
+  "netWeightGrams": 28.500,
+  "metalRatePaisePerGram": 715000,
+  "metalPricePaise": 20377500,
+  "makingChargePaise": 2445300,
+  "stonePricePaise": 0,
+  "subtotalPaise": 22822800,
+  "gstPaise": 684684,
+  "totalRetailPricePaise": 23507484,
+  "calculatedAt": "2026-10-11T03:50:00Z"
+}
+```
+
+### `GET /api/v1/catalog/pincodes/check?pincode={pincode}`
+Validates courier delivery serviceability and estimated transit days:
+```json
+{
+  "pincode": "600001",
+  "serviceable": true,
+  "estimatedDeliveryDays": 2,
+  "codAvailable": false
+}
+```
+
+---
+
+## 10. Orders & Bullion Logistics Engine
+
+### `POST /api/v1/orders`
+Places an omnichannel jewellery order. Atomically decrements stock, locks bullion price snapshot, and validates matured savings scheme vouchers:
+```json
+{
+  "customerId": "8a09b21a-...",
+  "customerName": "Sivasarathy V",
+  "customerPhone": "9876543210",
+  "shippingAddressLine1": "42, Cathedral Road",
+  "shippingCity": "Chennai",
+  "shippingState": "Tamil Nadu",
+  "shippingPincode": "600086",
+  "items": [
+    {
+      "productId": "481a91e2-...",
+      "quantity": 1
+    }
+  ],
+  "redemptionVoucherCode": "VOUCH-MOCK-25K",
+  "paymentMethod": "SAVINGS_SCHEME_AND_ONLINE"
+}
+```
+
+### `GET /api/v1/orders`
+Lists orders for the tenant with optional status filter (`PLACED`, `CONFIRMED`, `PACKED`, `SHIPPED`, `DELIVERED`, `CANCELLED`).
+
+### `GET /api/v1/orders/{id}`
+Returns order details including item snapshots, savings scheme deduction breakdown, and tracking checkpoints.
+
+### `PATCH /api/v1/orders/{id}/status`
+Transitions order status:
+```json
+{
+  "status": "CONFIRMED",
+  "note": "Payment verified and gold reserved in vault"
+}
+```
+
+### `POST /api/v1/orders/{id}/ship`
+Dispatches order with configured `LogisticsProvider` (e.g. `MockLogisticsProvider` for zero dev cost):
+```json
+{
+  "courierPartner": "BVC_LOGISTICS"
+}
+```
+Generates tracking AWB (e.g. `BVC-BLR-2026-8812`), transitions order to `SHIPPED`, and records initial transit milestone.
+
+### `GET /api/v1/orders/{id}/tracking`
+Returns real-time courier tracking milestones and delivery checkpoints.
+
+
 
 
 

@@ -20,11 +20,63 @@
 | **Phase 6** | Agent collection app, Bluetooth printing | **DONE** | Offline-first sync, Bluetooth thermal printer ESC/POS |
 | **Phase 7** | Notifications (Push, WhatsApp, SMS, Bulk) | **DONE** | Multilingual templates (en/ta/hi), broadcast campaigns, daily reminder worker, in-app inbox |
 | **Phase 8** | Loyalty & Referrals: tiers, points ledger, referral tree, catalog, scratch cards | **DONE** | Points ledger, referral tree, reward catalog, scratch cards, tiers |
-| **Phase 9** | E-commerce, catalog, dynamic pricing, cart, orders | In Progress | Dynamic making-charge pricing, AR try-on, orders |
+| **Phase 9** | E-commerce, catalog, dynamic pricing, cart, orders | **DONE** | Live bullion retail pricing, product quota (200), AR try-on, savings voucher checkout, logistics adapter & AWB tracking |
 | **Phase 10** | Inventory, tags, gift stock, GST invoices | Pending | Tag print, barcode, GST split (CGST+SGST/IGST) |
-| **Phase 11** | Accounts, day book, cash book, incentives | Pending | Double-entry journal, staff incentive engine, portfolio |
-| **Phase 12** | Dashboards, 30+ reports, AI insights | Pending | Report library, RuleBasedInsights, forecasting |
-| **Phase 13** | White-label build pipeline, release | Pending | Flavors, fastlane, CI matrix, 24/7 support module |
+
+---
+
+## Completed in Phase 9
+
+1. **Database Schema & Migrations (`V10__phase9_catalog_pricing_orders.sql`)**:
+   - `categories`: Hierarchical jewellery store categories (Necklaces, Bangles, Rings, Coins, Silver Articles) with tenant isolation.
+   - `products`: Product master capturing metal (`GOLD`, `SILVER`), purity (`22K`, `24K`, `18K`, `999`), gross/stone/net weights in grams (`NUMERIC(12,3)`), making charge formula (`PERCENTAGE`, `PER_GRAM`, `FLAT_AMOUNT`), stone price in paise, stock quantity, and description.
+   - `product_media`: Gallery images, videos, and display order.
+   - `product_tryon_assets`: AR virtual try-on assets (`NECKLACE`, `EARRING`, `RING`) linking 3D glTF/USDZ models and landmark anchors.
+   - `pincode_serviceability`: Delivery pincodes, estimated transit days, and COD availability.
+   - `orders`: Omnichannel orders recording customer details, shipping address, gross amount, savings scheme voucher discount (`voucher_discount_paise`), net payable, order status (`PLACED`, `CONFIRMED`, `PACKED`, `SHIPPED`, `DELIVERED`, `CANCELLED`), courier partner, and tracking AWB.
+   - `order_items`: Line items with immutable snapshot of weight, live metal rate at checkout, making charges, stone value, and 3% GST mapped with `@JdbcTypeCode(SqlTypes.JSON)`.
+   - `order_timeline`: Historical lifecycle and logistics checkpoint events.
+   - PostgreSQL Row-Level Security (RLS) policies on all 8 tables (Rule 1). Seeded with Demo Jewellers categories, products, and Chennai pincodes.
+
+2. **Logistics Adapter Architecture (Zero Dev Cost - Rule 3)**:
+   - `LogisticsProvider` interface: Contract for shipping estimation and AWB generation.
+   - `MockLogisticsProvider`: ₹0 cost implementation generating realistic AWBs (`BVC-...`, `MALCA-...`, `BLUEDART-...`) and tracking milestones for secure bullion logistics.
+
+3. **Core Domain Services & Algorithms**:
+   - `PricingService`: Transparent Indian jewellery retail pricing engine:
+     `Price = (Net Wt × Today's Live Rate) + Making Charge (%, flat, or per gram) + Stone Value + 3% GST`.
+   - `CatalogService`: Category and product management, enforcing `PRODUCT_LIMIT` quota per tenant (default 200 products), and delivery pincode serviceability check.
+   - `OrderService`:
+     - Atomic stock decrement upon placement.
+     - Live metal price snapshot lock at checkout.
+     - "Pay with Savings Scheme" matured voucher validation and instant deduction.
+     - Order status state machine transitions (`PLACED` -> `CONFIRMED` -> `PACKED` -> `SHIPPED` -> `DELIVERED`).
+     - Automated dispatch and AWB generation via `LogisticsProvider`.
+
+4. **REST API & Endpoints**:
+   - Catalog: `GET /api/v1/catalog/categories`, `POST /api/v1/catalog/categories`, `GET /api/v1/catalog/products`, `POST /api/v1/catalog/products`, `GET /api/v1/catalog/products/{id}`, `GET /api/v1/catalog/products/{id}/price-breakdown`, `GET /api/v1/catalog/pincodes/check`.
+   - Orders: `POST /api/v1/orders`, `GET /api/v1/orders`, `GET /api/v1/orders/{id}`, `PATCH /api/v1/orders/{id}/status`, `POST /api/v1/orders/{id}/ship`, `GET /api/v1/orders/{id}/tracking`.
+
+5. **Admin Web Portal**:
+   - `CatalogAdminView.vue`: Product inventory table, 200 product quota gauge, live dynamic price breakdown modal, "+ Add Product" modal, Pincode delivery serviceability manager.
+   - `OrdersAdminView.vue`: Omnichannel order pipeline filter tabs (`ALL`, `PLACED`, `CONFIRMED`, `PACKED`, `SHIPPED`, `DELIVERED`), status transition buttons (`Confirm`, `Pack`, `Ship & AWB`, `Deliver`), "Ship & Generate AWB" modal with courier selection, and Order Details & Tracking timeline modal.
+   - Integrated into `router/index.js` (`/catalog`, `/orders`) and `AppLayout.vue` navigation sidebar with `ShoppingBag` and `Package` icons.
+
+6. **Customer Mobile App**:
+   - `catalog_orders_feature.dart`:
+     - Live bullion rate header ticker (22K, 24K, Silver).
+     - Category filter chips (Necklaces, Bangles, Rings, Coins & Bullion, Silver Articles).
+     - 3D AR Virtual Try-On interactive simulation preview with camera landmark alignment and controls.
+     - Transparent Price Breakdown bottom sheet showing full bullion formula.
+     - Express Checkout sheet with pincode serviceability check and **"Pay with Savings Scheme"** matured voucher discount deduction.
+     - "My Jewellery Orders & Tracking" bottom sheet with courier partner, AWB tracking tag, and live transit milestones.
+   - Wired into `CatalogueScreen` and `AccountScreen`.
+
+7. **Quality & Test Gates**:
+   - `CatalogAndOrderIntegrationTest`: 5 out of 5 tests passing (live dynamic pricing calculation, catalog search & filters, stock deduction, matured savings scheme voucher redemption, order pipeline & AWB dispatch).
+   - **60 / 60 backend integration tests passing across the entire repository (100% success rate)**.
+   - `npm run build` in `admin-web` passing cleanly in 1.28s.
+   - `flutter analyze` passing with **0 warnings and 0 errors** across all mobile apps.
 
 ---
 

@@ -5,6 +5,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:core_domain/core_domain.dart';
 import 'package:core_ui/core_ui.dart';
 import 'package:api_client/api_client.dart';
+import 'catalog_orders_feature.dart';
 
 // --- Global Services & Providers ---
 final secureStorageProvider = Provider<FlutterSecureStorage>((ref) {
@@ -1541,45 +1542,7 @@ class CatalogueScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Store Collections', style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 16),
-          Expanded(
-            child: GridView.count(
-              crossAxisCount: 2,
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
-              children: [
-                _buildCategoryCard('Bridal Sets', Icons.diamond, Colors.amber),
-                _buildCategoryCard('Gold Coins', Icons.toll, Colors.amber.shade700),
-                _buildCategoryCard('Daily Wear', Icons.stars, Colors.pink),
-                _buildCategoryCard('Silver Articles', Icons.blur_circular, Colors.blueGrey),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildCategoryCard(String title, IconData icon, Color color) {
-    return Card(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 40, color: color),
-            const SizedBox(height: 10),
-            Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
-          ],
-        ),
-      ),
-    );
+    return StoreCatalogueScreen(config: config);
   }
 }
 
@@ -1727,6 +1690,13 @@ class AccountScreen extends ConsumerWidget {
             subtitle: const Text('Redeem vouchers & scratch instant gold points'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => _showLoyaltyAndRewardsSheet(context, ref),
+          ),
+          ListTile(
+            leading: const Icon(Icons.local_shipping_outlined, color: Colors.blue),
+            title: const Text('My Jewellery Orders & Tracking'),
+            subtitle: const Text('Track armed transit, AWB & delivery timeline'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => showCustomerOrdersSheet(context, ref),
           ),
           ListTile(
             leading: const Icon(Icons.card_giftcard, color: Colors.purple),
