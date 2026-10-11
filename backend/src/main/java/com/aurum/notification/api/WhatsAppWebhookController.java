@@ -19,15 +19,11 @@ import org.springframework.web.bind.annotation.*;
 public class WhatsAppWebhookController {
 
     private final ObjectMapper objectMapper;
+    private final String configuredVerifyToken;
 
-    @Value("${aurum.notification.whatsapp.verify-token:${WHATSAPP_WEBHOOK_VERIFY_TOKEN:aurum_wa_verify_prod_token}}")
-    private String configuredVerifyToken = "aurum_wa_verify_prod_token";
-
-    public WhatsAppWebhookController(ObjectMapper objectMapper) {
-        this.objectMapper = objectMapper;
-    }
-
-    public WhatsAppWebhookController(ObjectMapper objectMapper, String configuredVerifyToken) {
+    public WhatsAppWebhookController(
+            ObjectMapper objectMapper,
+            @Value("${aurum.notification.whatsapp.verify-token:${WHATSAPP_WEBHOOK_VERIFY_TOKEN:aurum_wa_verify_prod_token}}") String configuredVerifyToken) {
         this.objectMapper = objectMapper;
         this.configuredVerifyToken = configuredVerifyToken != null ? configuredVerifyToken : "aurum_wa_verify_prod_token";
     }
