@@ -1,0 +1,57 @@
+groups:
+  - name: aurum_alerts
+    rules:
+      # 1. High HTTP 5xx Error Rate
+      - alert: HighHttp5xxErrorRate
+        expr: sum(rate(http_server_requests_seconds_count{status=~"5.."}[2m])) / sum(rate(http_server_requests_seconds_count[2m])) * 100 > 2
+        for: 1m
+        labels:
+          severity: critical
+          category: application
+        annotations:
+          summary: "High HTTP 5xx error rate detected on AURUM backend"
+          description: "HTTP 5xx error rate is {{ $value | printf \"%.2f\" }}% (> 2% threshold) over the last 2 minutes."
+
+      # 2. HikariCP Database Connection Pool Saturation
+      - alert: HikariPoolNearExhaustion
+        expr: (hikaricp_connections_active{pool="HikariPool-1"} / hikaricp_connections_max{pool="HikariPool-1"}) * 100 > 85
+        for: 2m
+        labels:
+          severity: critical
+          category: database
+        annotations:
+          summary: "PostgreSQL HikariCP connection pool near exhaustion"
+          description: "Database connection pool utilization is at {{ $value | printf \"%.1f\" }}% (> 85% limit)."
+
+      # 3. High Latency on API Requests (p95 > 500ms)
+      - alert: HighApiLatencyP95
+        expr: histogram_quantile(0.95, sum(rate(http_server_requests_seconds_bucket[5m])) by (le)) > 0.5
+        for: 2m
+        labels:
+          severity: warning
+          category: performance
+        annotations:
+          summary: "API 95th percentile latency elevated"
+          description: "p95 response time is {{ $value | printf \"%.3f\" }}s (> 500ms SLA budget)."
+
+      # 4. High JVM Heap Memory Usage
+      - alert: HighJvmHeapUsage
+        expr: (jvm_memory_used_bytes{area="heap"} / jvm_memory_max_bytes{area="heap"}) * 100 > 90
+        for: 3m
+        labels:
+          severity: warning
+          category: infrastructure
+        annotations:
+          summary: "JVM Heap Memory utilization critical"
+          description: "Heap utilization is {{ $value | printf \"%.1f\" }}% (> 90%). Possible memory leak or heap exhaustion."
+
+      # 5. Consecutive Payment Failures Alert
+      - alert: ConsecutivePaymentFailures
+        expr: increase(aurum_payments_total{status="FAILED"}[5m]) > 5
+        for: 1m
+        labels:
+          severity: critical
+          category: financial
+        annotations:
+          summary: "Payment Gateway Failure Spike"
+          description: "More than 5 payment transactions failed in the last 5 minutes. Check gateway integration."

@@ -23,6 +23,58 @@
       </div>
     </div>
 
+    <!-- Observability & APM Quick-Links Banner -->
+    <div class="bg-gradient-to-r from-slate-900 to-slate-800 text-white border border-slate-700/60 rounded-2xl p-4 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center font-bold">
+          <Activity class="w-5 h-5" />
+        </div>
+        <div>
+          <h2 class="text-xs font-bold uppercase tracking-wider text-amber-400">Enterprise Observability & APM Stack</h2>
+          <p class="text-xs text-slate-300">Prometheus scrapers, Grafana dashboards, Loki log aggregation, and Alertmanager active.</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <a
+          href="http://localhost:3000"
+          target="_blank"
+          rel="noopener"
+          class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs flex items-center gap-1.5 shadow-sm transition-colors"
+        >
+          <span>Grafana Dashboards</span>
+          <ExternalLink class="w-3 h-3" />
+        </a>
+        <a
+          href="http://localhost:9090"
+          target="_blank"
+          rel="noopener"
+          class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-semibold text-xs flex items-center gap-1.5 transition-colors"
+        >
+          <span>Prometheus Metrics</span>
+          <ExternalLink class="w-3 h-3" />
+        </a>
+        <a
+          href="http://localhost:9093"
+          target="_blank"
+          rel="noopener"
+          class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-semibold text-xs flex items-center gap-1.5 transition-colors"
+        >
+          <span>Alertmanager</span>
+          <ExternalLink class="w-3 h-3" />
+        </a>
+        <a
+          href="http://localhost:8080/actuator/prometheus"
+          target="_blank"
+          rel="noopener"
+          class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-semibold text-xs flex items-center gap-1.5 transition-colors"
+        >
+          <span>Raw Actuator Feed</span>
+          <ExternalLink class="w-3 h-3" />
+        </a>
+      </div>
+    </div>
+
     <!-- Platform Aggregates -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       <div class="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex items-center gap-4">
@@ -207,6 +259,7 @@ import {
   Users,
   Receipt,
   ShieldCheck,
+  ExternalLink,
   X
 } from 'lucide-vue-next'
 

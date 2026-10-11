@@ -84,16 +84,16 @@ WHERE NOT EXISTS (SELECT 1 FROM branches WHERE tenant_id = '$TENANT_ID');
 -- 4. Enable baseline enterprise feature toggles
 INSERT INTO tenant_feature (id, tenant_id, feature_key, enabled, created_at, updated_at)
 VALUES 
-    (gen_random_uuid(), '$TENANT_ID', 'CHIT_SCHEMES', true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-    (gen_random_uuid(), '$TENANT_ID', 'GOLD_RATE_LOCK', true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    (gen_random_uuid(), '$TENANT_ID', 'GOLD_SCHEMES', true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    (gen_random_uuid(), '$TENANT_ID', 'RATE_ALERTS', true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
     (gen_random_uuid(), '$TENANT_ID', 'DIGI_GOLD', true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-    (gen_random_uuid(), '$TENANT_ID', 'POS_BILLING', true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-    (gen_random_uuid(), '$TENANT_ID', 'PHYSICAL_INVENTORY', true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-    (gen_random_uuid(), '$TENANT_ID', 'FIELD_COLLECTIONS', true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-    (gen_random_uuid(), '$TENANT_ID', 'LOYALTY_REWARDS', true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-    (gen_random_uuid(), '$TENANT_ID', 'E_COMMERCE_CATALOG', true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-    (gen_random_uuid(), '$TENANT_ID', 'OMNICHANNEL_NOTIFICATIONS', true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-    (gen_random_uuid(), '$TENANT_ID', 'SUPPORT_TICKETING', true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+    (gen_random_uuid(), '$TENANT_ID', 'GST_INVOICING', true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    (gen_random_uuid(), '$TENANT_ID', 'TAG_PRINT', true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    (gen_random_uuid(), '$TENANT_ID', 'AGENT_COLLECTION', true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    (gen_random_uuid(), '$TENANT_ID', 'LOYALTY', true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    (gen_random_uuid(), '$TENANT_ID', 'ECOMMERCE', true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    (gen_random_uuid(), '$TENANT_ID', 'SMS', true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    (gen_random_uuid(), '$TENANT_ID', 'AI_INSIGHTS', true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
 ON CONFLICT (tenant_id, feature_key) DO UPDATE SET enabled = EXCLUDED.enabled, updated_at = CURRENT_TIMESTAMP;
 
 -- 5. Seed default gold/silver rates for today

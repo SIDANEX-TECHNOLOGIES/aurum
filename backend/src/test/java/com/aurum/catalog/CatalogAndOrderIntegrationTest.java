@@ -137,6 +137,8 @@ public class CatalogAndOrderIntegrationTest {
 
         Product product = productRepository.findByTenantIdAndSku(tenantId, "SKU-RING-002")
                 .orElseThrow();
+        product.setStockQuantity(10);
+        product = productRepository.save(product);
         int initialStock = product.getStockQuantity();
 
         OrderDto order = orderService.createOrder(

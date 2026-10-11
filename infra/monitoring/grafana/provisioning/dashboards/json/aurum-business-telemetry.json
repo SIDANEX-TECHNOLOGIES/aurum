@@ -1,0 +1,105 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "liveNow": true,
+  "panels": [
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 },
+      "id": 300,
+      "title": "Chit Savings Schemes & Payment Transactions",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "gridPos": { "h": 6, "w": 8, "x": 0, "y": 1 },
+      "id": 21,
+      "title": "Chit Collections Volume (Paise)",
+      "type": "stat",
+      "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" }, "unit": "none" } },
+      "targets": [
+        {
+          "expr": "sum(aurum_chit_collections_paise_total) or vector(0)",
+          "legendFormat": "Total Paise",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "gridPos": { "h": 6, "w": 8, "x": 8, "y": 1 },
+      "id": 22,
+      "title": "Chit Instalments Collected Count",
+      "type": "stat",
+      "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" }, "unit": "none" } },
+      "targets": [
+        {
+          "expr": "sum(aurum_chit_collections_total_total) or vector(0)",
+          "legendFormat": "Instalments Count",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "gridPos": { "h": 6, "w": 8, "x": 16, "y": 1 },
+      "id": 23,
+      "title": "E-Commerce Orders Placed",
+      "type": "stat",
+      "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" }, "unit": "none" } },
+      "targets": [
+        {
+          "expr": "sum(aurum_orders_placed_total) or vector(0)",
+          "legendFormat": "Orders Count",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 7 },
+      "id": 301,
+      "title": "Payment Gateway Traffic & Success Breakdown",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "id": 24,
+      "title": "Payments Rate by Gateway & Status",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "sum by (gateway, status) (rate(aurum_payments_total[1m]))",
+          "legendFormat": "{{gateway}} - {{status}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "id": 25,
+      "title": "Bullion Rate Provider Lock Latency (ms)",
+      "type": "timeseries",
+      "fieldConfig": { "defaults": { "unit": "ms" } },
+      "targets": [
+        {
+          "expr": "rate(aurum_rates_tick_latency_seconds_sum[1m]) / rate(aurum_rates_tick_latency_seconds_count[1m]) * 1000",
+          "legendFormat": "Avg Rate Tick Latency",
+          "refId": "A"
+        }
+      ]
+    }
+  ],
+  "refresh": "5s",
+  "schemaVersion": 38,
+  "tags": ["aurum", "business", "payments", "chit"],
+  "time": { "from": "now-1h", "to": "now" },
+  "title": "AURUM Business & Precious Metals Telemetry",
+  "uid": "aurum-business-telemetry"
+}

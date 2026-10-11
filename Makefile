@@ -26,6 +26,12 @@ down:
 
 restart: down up
 
+monitoring-up:
+	docker compose -f infra/docker-compose.yml up -d prometheus alertmanager loki promtail grafana
+
+monitoring-down:
+	docker compose -f infra/docker-compose.yml stop prometheus alertmanager loki promtail grafana
+
 logs:
 	docker compose -f infra/docker-compose.yml logs -f
 
