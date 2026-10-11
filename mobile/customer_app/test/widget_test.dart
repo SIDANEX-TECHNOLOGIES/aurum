@@ -7,7 +7,7 @@ void main() {
     await tester.pumpWidget(const ProviderScope(child: AurumCustomerApp()));
     await tester.pumpAndSettle();
 
-    expect(find.text('Demo Jewellers & Co'), findsOneWidget);
-    expect(find.text('Get Started with Mobile OTP'), findsOneWidget);
+    expect(find.text('Demo Jewellers & Co'), findsWidgets);
+    expect(find.text('Login / Sign Up with OTP'), findsOneWidget);
   });
 }

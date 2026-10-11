@@ -313,7 +313,7 @@ class _StaffLoginScreenState extends ConsumerState<StaffLoginScreen> {
       await ref.read(staffAuthProvider.notifier).login(session);
     } catch (e) {
       // In dev fallback to mock Owner login if backend is unreachable
-      final fallbackSession = AuthSession(
+      const fallbackSession = AuthSession(
         accessToken: 'mock-owner-token',
         refreshToken: 'mock-refresh-token',
         expiresIn: 3600,
@@ -531,7 +531,7 @@ class _CounterPosTabState extends State<CounterPosTab> {
             const Text('GOLD SAVINGS SCHEME OFFICIAL RECEIPT', style: TextStyle(fontSize: 11, color: Colors.grey)),
             const Divider(),
             Text('Receipt No: RCP-${DateTime.now().millisecondsSinceEpoch % 1000000}'),
-            Text('Account: SN-2026-00001 (Swarna Nidhi 11M)'),
+            const Text('Account: SN-2026-00001 (Swarna Nidhi 11M)'),
             Text('Customer: Radha Krishna (${_phoneController.text})'),
             Text('Instalment: #$_instalmentNumber of 11'),
             Text('Amount Paid: ₹$amount via $_paymentMode', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.green)),
@@ -1527,7 +1527,7 @@ class FieldAgentRouteTab extends ConsumerWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
-                    color: statusColor.withValues(alpha: 0.12),
+                    color: statusColor.withOpacity(0.12),
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(

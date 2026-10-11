@@ -1108,7 +1108,7 @@ class DigiGoldScreen extends StatefulWidget {
 
 class _DigiGoldScreenState extends State<DigiGoldScreen> {
   double _goldGrams = 1.250;
-  double _silverGrams = 15.000;
+  final double _silverGrams = 15.000;
   bool _disclaimerAccepted = true;
   bool _sipActive = true;
 
@@ -1471,7 +1471,7 @@ class _DigiGoldScreenState extends State<DigiGoldScreen> {
                       ),
                       Switch(
                         value: _sipActive,
-                        activeThumbColor: theme.colorScheme.primary,
+                        activeColor: theme.colorScheme.primary,
                         onChanged: (val) {
                           setState(() => _sipActive = val);
                           ScaffoldMessenger.of(context).showSnackBar(
@@ -1590,7 +1590,7 @@ class AccountScreen extends ConsumerWidget {
                       end: Alignment.bottomRight,
                     ),
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: const Color(0xFFD4AF37).withValues(alpha: 0.5), width: 1.5),
+                    border: Border.all(color: const Color(0xFFD4AF37).withOpacity(0.5), width: 1.5),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1603,7 +1603,7 @@ class AccountScreen extends ConsumerWidget {
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                                 decoration: BoxDecoration(
-                                  color: loyalty.badgeColor.withValues(alpha: 0.25),
+                                  color: loyalty.badgeColor.withOpacity(0.25),
                                   borderRadius: BorderRadius.circular(20),
                                   border: Border.all(color: loyalty.badgeColor, width: 1),
                                 ),
@@ -1665,10 +1665,10 @@ class AccountScreen extends ConsumerWidget {
                       const SizedBox(height: 10),
                       ClipRRect(
                         borderRadius: BorderRadius.circular(4),
-                        child: LinearProgressIndicator(
+                        child: const LinearProgressIndicator(
                           value: 0.25,
                           backgroundColor: Colors.white12,
-                          valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFFD4AF37)),
+                          valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFD4AF37)),
                           minHeight: 4,
                         ),
                       ),

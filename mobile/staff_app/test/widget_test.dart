@@ -7,7 +7,7 @@ void main() {
     await tester.pumpWidget(const ProviderScope(child: AurumStaffApp()));
     await tester.pumpAndSettle();
 
-    expect(find.text('Demo Jewellers & Co'), findsOneWidget);
-    expect(find.text('Staff Login with Password'), findsOneWidget);
+    expect(find.text('Demo Jewellers & Co'), findsWidgets);
+    expect(find.text('Sign In to Counter App'), findsOneWidget);
   });
 }

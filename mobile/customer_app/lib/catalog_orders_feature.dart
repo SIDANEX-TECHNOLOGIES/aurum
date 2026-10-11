@@ -279,7 +279,7 @@ final catalogProductsProvider = StateProvider<List<CatalogItem>>((ref) {
 });
 
 final customerStoreOrdersProvider = StateProvider<List<CustomerOrder>>((ref) {
-  return [
+  return const [
     CustomerOrder(
       id: 'ord-seed-1',
       orderNumber: 'AUR-ORD-2026-10482',
@@ -289,7 +289,7 @@ final customerStoreOrdersProvider = StateProvider<List<CustomerOrder>>((ref) {
       shippingAddress: '42, Cathedral Road, Gopalapuram',
       shippingCity: 'Chennai',
       shippingPincode: '600086',
-      items: const [
+      items: [
         CustomerOrderItem(
           productId: 'prod-4',
           productName: '24K Goddess Lakshmi Gold Coin (10g)',
@@ -308,7 +308,7 @@ final customerStoreOrdersProvider = StateProvider<List<CustomerOrder>>((ref) {
       orderStatus: 'SHIPPED',
       courierPartner: 'BVC Secure Armoured Logistics',
       trackingAwb: 'BVC-CHE-2026-99381',
-      timeline: const [
+      timeline: [
         OrderTimelineMilestone(
           status: 'SHIPPED',
           timestamp: '11 Oct 2026, 02:15 AM',
@@ -409,7 +409,7 @@ class StoreCatalogueScreen extends ConsumerWidget {
                   end: Alignment.bottomRight,
                 ),
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFD4AF37).withValues(alpha: 0.4)),
+                border: Border.all(color: const Color(0xFFD4AF37).withOpacity(0.4)),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -490,10 +490,10 @@ class StoreCatalogueScreen extends ConsumerWidget {
       decoration: BoxDecoration(
         color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.grey.withValues(alpha: 0.15)),
+        border: Border.all(color: Colors.grey.withOpacity(0.15)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
+            color: Colors.black.withOpacity(0.04),
             blurRadius: 8,
             offset: const Offset(0, 3),
           )
@@ -591,7 +591,7 @@ class StoreCatalogueScreen extends ConsumerWidget {
           ),
 
           // Divider
-          Divider(height: 1, color: Colors.grey.withValues(alpha: 0.15)),
+          Divider(height: 1, color: Colors.grey.withOpacity(0.15)),
 
           // Dynamic Live Price Bar & Actions
           Padding(
@@ -700,7 +700,7 @@ class StoreCatalogueScreen extends ConsumerWidget {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.face, size: 100, color: Colors.white.withValues(alpha: 0.2)),
+                          Icon(Icons.face, size: 100, color: Colors.white.withOpacity(0.2)),
                           const SizedBox(height: 12),
                           const Text('Align face & neck within marker', style: TextStyle(color: Colors.white54, fontSize: 12)),
                         ],
@@ -716,7 +716,7 @@ class StoreCatalogueScreen extends ConsumerWidget {
                           padding: const EdgeInsets.all(16),
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: Colors.amber.withValues(alpha: 0.15),
+                            color: Colors.amber.withOpacity(0.15),
                             border: Border.all(color: Colors.amber, width: 2),
                           ),
                           child: Icon(product.icon, size: 60, color: Colors.amberAccent),
@@ -737,7 +737,7 @@ class StoreCatalogueScreen extends ConsumerWidget {
                     child: Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.7),
+                        color: Colors.black.withOpacity(0.7),
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: Row(
@@ -911,7 +911,7 @@ class StoreCatalogueScreen extends ConsumerWidget {
                     decoration: BoxDecoration(
                       color: Theme.of(context).cardColor,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.grey.withValues(alpha: 0.2)),
+                      border: Border.all(color: Colors.grey.withOpacity(0.2)),
                     ),
                     child: Row(
                       children: [
@@ -959,7 +959,7 @@ class StoreCatalogueScreen extends ConsumerWidget {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
                         decoration: BoxDecoration(
-                          color: Colors.green.withValues(alpha: 0.1),
+                          color: Colors.green.withOpacity(0.1),
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: const Row(
@@ -997,7 +997,7 @@ class StoreCatalogueScreen extends ConsumerWidget {
                             ),
                             Switch(
                               value: useSavingsScheme,
-                              activeThumbColor: Colors.purple,
+                              activeColor: Colors.purple,
                               onChanged: (val) {
                                 setSheetState(() {
                                   useSavingsScheme = val;
@@ -1205,7 +1205,7 @@ Widget _buildOrderTrackingCard(BuildContext context, CustomerOrder order) {
     decoration: BoxDecoration(
       color: Theme.of(context).cardColor,
       borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: Colors.grey.withValues(alpha: 0.2)),
+      border: Border.all(color: Colors.grey.withOpacity(0.2)),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1223,7 +1223,7 @@ Widget _buildOrderTrackingCard(BuildContext context, CustomerOrder order) {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
-                color: statusColor.withValues(alpha: 0.15),
+                color: statusColor.withOpacity(0.15),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: statusColor),
               ),
@@ -1273,7 +1273,7 @@ Widget _buildOrderTrackingCard(BuildContext context, CustomerOrder order) {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: Colors.blue.withValues(alpha: 0.08),
+              color: Colors.blue.withOpacity(0.08),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Row(
