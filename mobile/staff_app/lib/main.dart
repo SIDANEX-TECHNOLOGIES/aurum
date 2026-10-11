@@ -592,7 +592,7 @@ class _CounterPosTabState extends State<CounterPosTab> {
                   ),
                   const SizedBox(height: 16),
                   DropdownButtonFormField<int>(
-                    initialValue: _instalmentNumber,
+                    value: _instalmentNumber,
                     decoration: const InputDecoration(labelText: 'Instalment Number', border: OutlineInputBorder()),
                     items: List.generate(11, (i) => DropdownMenuItem(value: i + 1, child: Text('Instalment #${i + 1} of 11'))),
                     onChanged: (val) {
@@ -611,7 +611,7 @@ class _CounterPosTabState extends State<CounterPosTab> {
                   ),
                   const SizedBox(height: 16),
                   DropdownButtonFormField<String>(
-                    initialValue: _paymentMode,
+                    value: _paymentMode,
                     decoration: const InputDecoration(labelText: 'Payment Mode', border: OutlineInputBorder()),
                     items: const [
                       DropdownMenuItem(value: 'CASH', child: Text('Cash Counter')),

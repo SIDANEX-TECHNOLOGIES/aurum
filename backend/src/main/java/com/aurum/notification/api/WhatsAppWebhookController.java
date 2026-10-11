@@ -15,7 +15,6 @@ import org.springframework.web.bind.annotation.*;
 @Slf4j
 @RestController
 @RequestMapping("/api/v1/public/whatsapp/webhook")
-@RequiredArgsConstructor
 @Tag(name = "WhatsApp Webhook", description = "Meta WhatsApp Business Platform Webhook verification & ingestion")
 public class WhatsAppWebhookController {
 
@@ -23,6 +22,10 @@ public class WhatsAppWebhookController {
 
     @Value("${aurum.notification.whatsapp.verify-token:${WHATSAPP_WEBHOOK_VERIFY_TOKEN:aurum_wa_verify_prod_token}}")
     private String configuredVerifyToken = "aurum_wa_verify_prod_token";
+
+    public WhatsAppWebhookController(ObjectMapper objectMapper) {
+        this.objectMapper = objectMapper;
+    }
 
     public WhatsAppWebhookController(ObjectMapper objectMapper, String configuredVerifyToken) {
         this.objectMapper = objectMapper;
